@@ -229,6 +229,28 @@ RSpec.describe ColorManager do
       expect(ColorManager.get_color_id('00ff00')).not_to eq(1)
       expect(Curses).to have_received(:init_color).with(anything, 0, 1000, 0)
     end
+
+    it 'inherits only the background when the foreground is a palette color' do
+      allow(Curses).to receive(:color_content).with(-1).and_return(nil)
+      ColorManager.configure(default_color_id: 1, default_background_color_id: -1, custom_colors: false)
+
+      expect(ColorManager.default_color_code).to eq('ff0000')
+      expect(ColorManager.default_background_color_code).to be_nil
+      pair_id = ColorManager.get_color_pair_id(nil, nil)
+      expect(init_pair_calls.last).to eq([pair_id, 1, -1])
+    end
+
+    it 'inherits both terminal colors without adding them to the custom palette' do
+      allow(Curses).to receive(:color_content).with(-1).and_return(nil)
+      ColorManager.configure(default_color_id: -1, default_background_color_id: -1, custom_colors: true)
+
+      expect(ColorManager.default_color_code).to be_nil
+      expect(ColorManager.default_background_color_code).to be_nil
+      pair_id = ColorManager.get_color_pair_id(nil, nil)
+      expect(init_pair_calls.last).to eq([pair_id, -1, -1])
+      ColorManager.reinitialize_colors
+      expect(Curses).not_to have_received(:init_color)
+    end
   end
 
   describe 'malformed color codes' do
