@@ -229,7 +229,11 @@ module ColorManager
       code[/\A#?(\h{6})\z/, 1]&.downcase
     end
 
-    # The inherited terminal color (-1) has no palette entry to read.
+    # Read a curses color's palette entry as a hex code. The inherited
+    # terminal color (-1) has no palette entry, so it has no code.
+    #
+    # @param id [Integer] curses color id, or -1 for the terminal default
+    # @return [String, nil] 6-digit hex code, or nil for -1
     def palette_color_code(id)
       return nil if id == -1
 
