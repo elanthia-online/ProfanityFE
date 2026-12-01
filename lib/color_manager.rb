@@ -46,10 +46,10 @@ module ColorManager
     #     (--default-background-color-id; 0 until {.configure})
     # @!attribute [rw] default_color_code
     #   @return [String, nil] 6-digit hex code of the default foreground
-    #     color, read from curses by {.configure}; nil until then
+    #     color, or nil for the inherited terminal foreground
     # @!attribute [rw] default_background_color_code
     #   @return [String, nil] 6-digit hex code of the default background
-    #     color, read from curses by {.configure}; nil until then
+    #     color, or nil for the inherited terminal background
     # @!attribute [rw] custom_colors
     #   @return [Boolean] whether hex colors are drawn by redefining curses
     #     colors (+init_color+) rather than picking the nearest of the
@@ -68,9 +68,8 @@ module ColorManager
       @default_background_color_id = default_background_color_id
       @custom_colors = custom_colors
 
-      # Calculate color codes from curses
-      @default_color_code = curses_rgb_to_hex(Curses.color_content(@default_color_id))
-      @default_background_color_code = curses_rgb_to_hex(Curses.color_content(@default_background_color_id))
+      @default_color_code = palette_color_code(@default_color_id)
+      @default_background_color_code = palette_color_code(@default_background_color_id)
 
       # Initialize color ID lookup
       @color_id_lookup = {}
@@ -78,8 +77,8 @@ module ColorManager
       @color_id_recycle_logged = false
 
       if @custom_colors
-        @color_id_lookup[@default_color_code] = @default_color_id
-        @color_id_lookup[@default_background_color_code] = @default_background_color_id
+        @color_id_lookup[@default_color_code] = @default_color_id if @default_color_code
+        @color_id_lookup[@default_background_color_code] = @default_background_color_id if @default_background_color_code
         (0...Curses.colors).each do |num|
           @color_id_history.push(num) unless (num == @default_color_id) || (num == @default_background_color_id)
         end
@@ -228,6 +227,13 @@ module ColorManager
       return nil if code.nil?
 
       code[/\A#?(\h{6})\z/, 1]&.downcase
+    end
+
+    # The inherited terminal color (-1) has no palette entry to read.
+    def palette_color_code(id)
+      return nil if id == -1
+
+      curses_rgb_to_hex(Curses.color_content(id))
     end
 
     # Convert curses RGB values (0-1000 range) to a 6-digit hex color code.
