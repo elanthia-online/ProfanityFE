@@ -253,6 +253,89 @@ RSpec.describe ColorManager do
     end
   end
 
+  # Real curses returns nil from color_content for an id it has no color
+  # for, and configure used to raise NoMethodError on it (issue #317).
+  describe 'default color ids the terminal does not have' do
+    let(:colors) { 256 }
+
+    before do
+      allow(Curses).to receive(:colors) { colors }
+      allow(Curses).to receive(:color_content) { |id| (0...colors).cover?(id) ? [0, 0, 0] : nil }
+    end
+
+    [false, true].each do |custom|
+      context "with custom_colors: #{custom}" do
+        it 'refuses a foreground past the last color, naming the option and the range' do
+          expect { ColorManager.configure(default_color_id: 300, default_background_color_id: 0, custom_colors: custom) }
+            .to raise_error(ColorManager::ColorIdError, /\A--default-color-id=300 is not one of this terminal's colors \(TERM=\S* has colors 0-255;/)
+        end
+
+        it 'refuses a background past the last color' do
+          expect { ColorManager.configure(default_color_id: 7, default_background_color_id: 256, custom_colors: custom) }
+            .to raise_error(ColorManager::ColorIdError, /\A--default-background-color-id=256 /)
+        end
+
+        it 'refuses an id below -1' do
+          expect { ColorManager.configure(default_color_id: -2, default_background_color_id: 0, custom_colors: custom) }
+            .to raise_error(ColorManager::ColorIdError, /\A--default-color-id=-2 /)
+        end
+
+        it 'accepts the last color, and -1' do
+          ColorManager.configure(default_color_id: 255, default_background_color_id: -1, custom_colors: custom)
+
+          expect(ColorManager.default_color_id).to eq(255)
+          expect(ColorManager.default_background_color_id).to eq(-1)
+        end
+      end
+    end
+
+    # TERM=terminology reports 256 colors, but curses refuses -1 in a pair
+    # even after use_default_colors, and the gem doesn't say so.
+    context 'when curses refuses -1 in a color pair' do
+      before { allow(Curses).to receive(:init_pair).with(1, -1, -1).and_return(false) }
+
+      it 'refuses a -1 default, saying the terminal cannot use its own colors' do
+        expect { ColorManager.configure(default_color_id: 7, default_background_color_id: -1, custom_colors: false) }
+          .to raise_error(ColorManager::ColorIdError,
+                          /\A--default-background-color-id=-1: TERM=\S* can't use the terminal's own colors /)
+      end
+
+      it 'does not try -1 when neither default is -1' do
+        expect { ColorManager.configure(default_color_id: 7, default_background_color_id: 0, custom_colors: false) }
+          .not_to raise_error
+      end
+    end
+
+    context 'on an 8-color terminal' do
+      let(:colors) { 8 }
+
+      it 'refuses a color only a 256-color terminal has' do
+        expect { ColorManager.configure(default_color_id: 15, default_background_color_id: 0, custom_colors: false) }
+          .to raise_error(ColorManager::ColorIdError, /has colors 0-7;/)
+      end
+    end
+
+    context 'on a terminal with no colors' do
+      let(:colors) { 0 }
+
+      it 'refuses the built-in defaults and -1 alike, saying the terminal has no colors' do
+        [[7, 0], [-1, -1]].each do |fg, bg|
+          expect { ColorManager.configure(default_color_id: fg, default_background_color_id: bg, custom_colors: false) }
+            .to raise_error(ColorManager::ColorIdError, /\ATERM=\S* has no colors; ProfanityFE needs a color terminal\z/)
+        end
+      end
+    end
+
+    it 'leaves the previous configuration alone when it refuses' do
+      ColorManager.configure(default_color_id: 3, default_background_color_id: 4, custom_colors: false)
+      expect { ColorManager.configure(default_color_id: 3, default_background_color_id: 300, custom_colors: true) }
+        .to raise_error(ColorManager::ColorIdError)
+
+      expect([ColorManager.default_color_id, ColorManager.default_background_color_id, ColorManager.custom_colors])
+        .to eq([3, 4, false])
+    end
+  end
+
   describe 'malformed color codes' do
     [false, true].each do |custom|
       context "with custom_colors: #{custom}" do

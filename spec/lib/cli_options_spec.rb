@@ -82,6 +82,40 @@ RSpec.describe CliOptions do
     end
   end
 
+  describe 'default color ids' do
+    %w[--default-color-id --default-background-color-id].each do |option|
+      context option do
+        it 'accepts -1 with --use-default-colors, before or after it' do
+          expect { described_class.parse(["#{option}=-1", '--use-default-colors']) }.not_to raise_error
+          expect { described_class.parse(['--use-default-colors', "#{option}=-1"]) }.not_to raise_error
+        end
+
+        it 'refuses -1 without --use-default-colors' do
+          expect { described_class.parse(["#{option}=-1"]) }
+            .to raise_error(OptionParser::InvalidArgument, "invalid argument: #{option}=-1 (-1 needs --use-default-colors)")
+        end
+
+        it 'refuses an id below -1, even with --use-default-colors' do
+          expect { described_class.parse(["#{option}=-2", '--use-default-colors']) }
+            .to raise_error(OptionParser::InvalidArgument, "invalid argument: #{option}=-2 (not a color id)")
+        end
+
+        # Whether a large id is a color depends on the terminal, checked by
+        # ColorManager.configure once curses has started.
+        it 'leaves a large id to be checked against the terminal' do
+          expect(described_class.parse(["#{option}=300"])[option.delete_prefix('--').tr('-', '_').to_sym]).to eq(300)
+        end
+      end
+    end
+
+    it 'turns a refused id into a UsageError on the normal terminal' do
+      expect { described_class.parse_command_line(['--default-color-id=-1'], program: 'profanity.rb') }
+        .to raise_error(described_class::UsageError,
+                        "profanity.rb: invalid argument: --default-color-id=-1 (-1 needs --use-default-colors)\n" \
+                        "Try 'profanity.rb --help' for the list of options.")
+    end
+  end
+
   describe '.parse_command_line' do
     # profanity.rb prints the message and exits 1; the parser itself prints
     # nothing and doesn't exit.

@@ -49,11 +49,34 @@ module CliOptions
   # @param argv [Array<String>] command-line arguments; parsed options are
   #   removed from it
   # @return [Hash{Symbol => Object}] {DEFAULTS} overridden by the given options
-  # @raise [OptionParser::ParseError] on an unknown, ambiguous or invalid option
+  # @raise [OptionParser::ParseError] on an unknown, ambiguous or invalid
+  #   option, including a default color id {check_default_color_ids} refuses
   def self.parse(argv)
     options = DEFAULTS.dup
     parser(options).parse!(argv)
+    check_default_color_ids(options)
     options
+  end
+
+  # Check the default color ids as far as the command line can: an id
+  # below -1 is never a color, and -1 (the terminal's own color) needs
+  # --use-default-colors, without which curses rejects it in a color pair.
+  # Ids past the terminal's last color are refused once curses has
+  # started, by ColorManager.configure.
+  #
+  # @param options [Hash{Symbol => Object}] the parsed options
+  # @return [void]
+  # @raise [OptionParser::InvalidArgument] for an id below -1, or -1
+  #   without --use-default-colors
+  def self.check_default_color_ids(options)
+    { default_color_id: '--default-color-id',
+      default_background_color_id: '--default-background-color-id' }.each do |key, option|
+      id = options[key]
+      next if id >= 0 || (id == -1 && options[:use_default_colors])
+
+      reason = id == -1 ? '(-1 needs --use-default-colors)' : '(not a color id)'
+      raise OptionParser::InvalidArgument.new("#{option}=#{id}", reason)
+    end
   end
 
   # Parse the command line; on a bad option, raise {UsageError} carrying
@@ -117,8 +140,8 @@ module CliOptions
       opts.on('--template=FILE', 'Template file name (from templates/)') { |v| options[:template] = v }
       opts.on('--port=PORT', Integer, 'Game server port (default: 8000)') { |v| options[:port] = v }
       opts.on('--host=HOST', 'Game server host (default: 127.0.0.1)') { |v| options[:host] = v }
-      opts.on('--default-color-id=ID', Integer, 'Default foreground color (default: 7)') { |v| options[:default_color_id] = v }
-      opts.on('--default-background-color-id=ID', Integer, 'Default background color (default: 0)') { |v| options[:default_background_color_id] = v }
+      opts.on('--default-color-id=ID', Integer, 'Default foreground color (default: 7; -1 needs --use-default-colors)') { |v| options[:default_color_id] = v }
+      opts.on('--default-background-color-id=ID', Integer, 'Default background color (default: 0; -1 needs --use-default-colors)') { |v| options[:default_background_color_id] = v }
       opts.on('--custom-colors=MODE', %w[on off yes no], 'Force custom color mode (on/off/yes/no)') do |v|
         options[:custom_colors] = %w[on yes].include?(v)
       end
