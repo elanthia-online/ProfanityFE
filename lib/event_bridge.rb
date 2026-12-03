@@ -181,6 +181,17 @@ class EventBridge
       @wm.stream[Streams::PERC]&.stream_cleared
     end
 
+    event_bus.on(:clear_combat) do |_data|
+      window = @wm.stream[Streams::COMBAT]
+      case window
+      when TabbedTextWindow
+        window.clear_tab(Streams::COMBAT)
+      when TextWindow
+        # A text window shared by several streams has one combined history.
+        window.clear_text if @wm.stream.one? { |_id, pane| pane.equal?(window) }
+      end
+    end
+
     # ---- Special events ----
 
     event_bus.on(:launch_url) do |data|

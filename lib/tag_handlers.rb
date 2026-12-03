@@ -738,19 +738,23 @@ module TagHandlers
     @router.resync
   end
 
-  # Handle <clearStream id="percWindow"/> tag: it clears the spell window,
-  # and the spell lines that follow it up to the next prompt are the spell
-  # window's, unless a percWindow pushStream comes (see
-  # GameTextProcessor#handle_game_text).
+  # Clear the spell window at the start of a spell refresh (see
+  # GameTextProcessor#handle_game_text), or the combat stream at the start
+  # of a targetlist update or when the script stops.
   #
   # @param xml [String] the tag
-  # @param _text_buffer [String] the text collected so far on the line (unused)
+  # @param text_buffer [String] the text collected so far on the line
   # @return [void]
-  def handle_clear_stream(xml, _text_buffer)
-    return unless XmlTokenizer.attrs(xml)['id'] == Streams::PERC
-
-    @event_bus.emit(:clear_spells)
-    @spell_refresh = true
+  def handle_clear_stream(xml, text_buffer)
+    case XmlTokenizer.attrs(xml)['id']
+    when Streams::PERC
+      @event_bus.emit(:clear_spells)
+      @spell_refresh = true
+    when Streams::COMBAT
+      flush_text_buffer(text_buffer)
+      @event_bus.emit(:clear_combat)
+      @pending_render.request_update
+    end
   end
 
   # Handle <cmdlist ...>, the start of the game's command table for coord

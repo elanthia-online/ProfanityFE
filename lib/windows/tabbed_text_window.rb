@@ -285,6 +285,17 @@ class TabbedTextWindow < BaseWindow
     add_string_to_tab(target_tab, text, colors, indent: indent)
   end
 
+  # Clear the named tab's text, scrollback and unread mark.
+  #
+  # @param name [String] the tab to clear
+  # @return [void]
+  def clear_tab(name)
+    return clear_text if name == @active_tab
+
+    @tab_buffers[name]&.clear
+    draw_tab_bar if @tab_activity.delete(name)
+  end
+
   # Prompts land in the "main" tab, whichever tab is shown.
   #
   # @return [LineBuffer, nil] nil when the window has no "main" tab

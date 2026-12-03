@@ -16,12 +16,15 @@ require_relative '../../lib/window_manager'
 RSpec.describe 'Combat stream routing' do
   let(:event_bus) { EventBus.new }
   let(:state) { SharedState.new.tap { |s| s.skip_server_time_offset = true } }
+  let(:layout) do
+    <<~XML
+      <window class='text' top='0' left='0' height='3' width='60' value='main'/>
+      <window class='text' top='3' left='0' height='3' width='60' value='combat'/>
+    XML
+  end
 
   before do
-    rows = %w[main combat].each_with_index.map do |streams, i|
-      "<window class='text' top='#{i * 3}' left='0' height='3' width='60' value='#{streams}'/>"
-    end
-    LAYOUT['test'] = REXML::Document.new("<layout>#{rows.join}</layout>").root
+    LAYOUT['test'] = REXML::Document.new("<layout>#{layout}</layout>").root
     @wm = WindowManager.new
     @wm.load_layout('test')
     @wm.subscribe_to_events(event_bus)
@@ -61,5 +64,51 @@ RSpec.describe 'Combat stream routing' do
 
     expect(shown_in('combat')).to eq ['You swing at a rat.']
     expect(shown_in('main')).to eq ['A rat arrives.']
+  end
+
+  it 'replaces the target list and clears it when there are no targets' do
+    update = '<clearStream id="combat"/><pushStream id="combat"/>'
+    receive_from_server('Story text.', "#{update}A rat, a goblin<popStream/>", "#{update}A goblin<popStream/>")
+
+    expect(shown_in('combat')).to eq ['A goblin']
+    expect(@wm.stream['combat'].buffer.map(&:first)).to eq ['A goblin']
+
+    allow(Curses).to receive(:doupdate).and_call_original
+    receive_from_server("#{update} <popStream/>")
+
+    expect(shown_in('combat')).to be_empty
+    expect(shown_in('main')).to eq ['Story text.']
+    expect(Curses).to have_received(:doupdate)
+  end
+
+  context 'with a tabbed target list' do
+    let(:layout) { "<window class='tabbed' top='0' left='0' height='4' width='60' tabs='main,combat'/>" }
+
+    it 'clears the combat tab whether hidden or visible' do
+      window = @wm.stream['combat']
+      receive_from_server('Story text.', '<pushStream id="combat"/>A rat<popStream/>')
+      expect(window.rows.first).to include('combat*')
+
+      receive_from_server('<clearStream id="combat"/>')
+
+      expect(shown_in('main')).to eq [' 1:main | 2:combat', 'Story text.']
+      window.switch_tab('combat')
+      expect(window.rows.drop(1)).to all(be_empty)
+
+      receive_from_server('<pushStream id="combat"/>A goblin<popStream/>', '<clearStream id="combat"/>')
+      expect(shown_in('combat')).to eq [' 1:main | 2:combat']
+      window.switch_tab('main')
+      expect(window.rows).to include('Story text.')
+    end
+  end
+
+  context 'with a text window shared by combat and main' do
+    let(:layout) { "<window class='text' top='0' left='0' height='3' width='60' value='main,combat'/>" }
+
+    it 'keeps the shared scrollback when the combat stream is cleared' do
+      receive_from_server('Story text.', '<pushStream id="combat"/>A rat<popStream/>', '<clearStream id="combat"/>')
+
+      expect(shown_in('main')).to eq ['Story text.', 'A rat']
+    end
   end
 end
