@@ -56,14 +56,17 @@ class TargetTracker
   CREATURE_VALUE = /\A#(?<id>-?\d+)\z/
 
   # The nouns of a creature's appendages, which the game lists as targets
-  # of their own (lich-5 GameObj.targets), and the named creatures with
-  # such a noun that are whole creatures.
+  # of their own (lich-5 GameObj.targets).
   APPENDAGE_NOUN = /\A(?:arm|appendage|claw|limb|pincer|tentacle)s?\z|\A(?:palpus|palpi)\z/i
+
+  # The named creatures with an appendage's noun that are whole creatures.
   WHOLE_APPENDAGE = /(?:amaranthine|ghostly|grizzled|ancient) kraken tentacle/i
 
-  # Animated objects (an animated sword), except the creature that is
-  # named so (lich-5 GameObj.targets).
+  # Animated objects (an animated sword), which the game lists as targets
+  # (lich-5 GameObj.targets).
   ANIMATED = /\Aanimated\b/i
+
+  # The creature named as an animated object.
   ANIMATED_CREATURE = /\Aanimated slush/i
 
   # @param event_bus [EventBus] receives the +:targets_update+ events, and
