@@ -1025,11 +1025,19 @@ script it doesn't borrow (or clear) the `combat` stream.
   names it, and its state and health come from the game's creature status.
   A creature's appendages (an arm, a tentacle) and animated objects are left
   out, as Lich's `GameObj.targets` leaves them out.
+- **DragonRealms:** the game sends no target list, so the window lists the
+  room's hostile creatures (the game marks each creature hostile or not, so
+  town guards and shopkeepers are left out), the dead ones last. There is no
+  current target, and clicking a name sends nothing. With
+  `show-engagement='y'`, a creature engaged with you is marked `[eng]`.
+  Without Lich as the Saga client the room's creatures carry no ids; the
+  window still matches them to the game's hostile marks in order, and lists
+  every bold creature when it can't.
 
 Live targets are drawn in the `monsterbold` preset. A dead, sleeping or prone
 target is drawn in that state's preset when it is defined, as in the room
 window (`creatureDead`, `creatureSleeping`, `creatureProne`). With links on
-(`.links`), clicking a target's name sends `target #id`. A list longer than
+(`.links`), clicking a target's name sends `target #id` (GemStone). A list longer than
 the window ends in a `+N more` row (in `inline` layout, its last row is
 cut and ends in `…`).
 
@@ -1045,6 +1053,7 @@ cut and ends in `…`).
 | `value` | no | Registry key (default `'targets'`). A window with the same key in the previous layout is reused, keeping its list |
 | `layout` | no | `list` (one target per row, the default) or `inline` (one comma-separated list, wrapped, as `targetlist.lic` showed it) |
 | `show-health` | no | `y` to show the share of each target's health left (GemStone sends it) |
+| `show-engagement` | no | `y` to mark a creature engaged with you as `[eng]` when it is in no other state (DragonRealms) |
 | `creatures-preset` | no | Preset of a live target's name (default `monsterbold`) |
 | `dead-preset` / `sleeping-preset` / `prone-preset` | no | Presets of a target in that state (defaults `creatureDead`, `creatureSleeping`, `creatureProne`) |
 | `current-preset` | no | Preset of the current target's name, which is underlined either way (default: the target's own colors) |

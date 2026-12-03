@@ -1,0 +1,33 @@
+<component id='room extra'></component>
+<resource picture="0"/><style id="roomName" />[Crossing Forging Society, Book Store] (44001)
+<style id=""/>  You also see a <a exist="96871" noun="board">prestige board</a> and a <a exist="96869" noun="sign">large sign</a>.
+Obvious exits: <d>south</d>.
+<compass><dir value="s"/></compass><component id='room players'></component>
+<prompt time="1795372009">&gt;</prompt>
+<nav rm='10069'/>
+<streamWindow id='main' title='Story' subtitle=" - [The Crossing, Trothfang Street] (10069)" location='center' target='drop'/>
+<streamWindow id='room' title='Room' subtitle=" - [The Crossing, Trothfang Street] (10069)" location='center' target='drop' ifClosed='' resident='true'/>
+<component id='room desc'>Due north you see the square that marks the entrance to the Barbarians' Guild, with its arcade of caryatides and telamones, life-size and lifelike sculptures of former female and male Arena Champions.  The covered entryway to the Arena is dead ahead to the east, while beyond that rise the town walls.</component>
+<component id='room objs'>You also see <pushBold/><pushBold/>a <a exist="78109899" noun="Merelew">decomposing Merelew</a><popBold/><popBold/>, the <a exist="-39136" noun="building">Crossing Forging Society Building</a>, an <a exist="18679" noun="anvil">iron anvil</a>, a <a exist="18678" noun="fuel">pile of fuel</a>, a <a exist="18677" noun="tub">slack tub filled with water</a>, a <a exist="18675" noun="bucket">large waste bucket</a> and a <a exist="18674" noun="forge">glowing forge</a>.</component>
+<crtrStatus exist="78109899" hostile="1" disengaged="1"/><component id='room players'></component>
+<component id='room exits'>Obvious paths: <d>north</d>, <d>east</d>.<compass></compass></component>
+<component id='room extra'></component>
+<resource picture="3025"/><style id="roomName" />[The Crossing, Trothfang Street] (10069)
+<style id=""/>  You also see <pushBold/><pushBold/>a <a exist="78109899" noun="Merelew">decomposing Merelew</a><popBold/><popBold/>, the <a exist="-39136" noun="building">Crossing Forging Society Building</a>, an <a exist="18679" noun="anvil">iron anvil</a>, a <a exist="18678" noun="fuel">pile of fuel</a>, a <a exist="18677" noun="tub">slack tub filled with water</a>, a <a exist="18675" noun="bucket">large waste bucket</a> and a <a exist="18674" noun="forge">glowing forge</a>.
+<crtrStatus exist="78109899" hostile="1" disengaged="1"/>Obvious paths: <d>north</d>, <d>east</d>.
+<compass><dir value="n"/><dir value="e"/></compass><component id='room players'></component>
+<prompt time="1795372009">&gt;</prompt>
+You pad north.
+<nav rm='10070'/>
+<streamWindow id='main' title='Story' subtitle=" - [The Crossing, Champions' Square] (10070)" location='center' target='drop'/>
+<streamWindow id='room' title='Room' subtitle=" - [The Crossing, Champions' Square] (10070)" location='center' target='drop' ifClosed='' resident='true'/>
+<component id='room desc'>Statues of famous barbarians and arena champions form an arcade leading to the arched steel-clad door of the Barbarians' Guild.  The building itself is high and massive, and the roof rises into a dome towards the east, covering the Champions' Arena.  Through narrow, slit windows you can hear the clang of weapon on shield, and the voice of the trainers barking out instructions to the would-be fighters, gladiators, knights and mercenaries within.</component>
+<component id='room objs'>You also see a <a exist="-24190" noun="structure">sturdy stone structure</a> and <pushBold/><pushBold/>a <a exist="78109933" noun="cultist">Voidgazer death cultist</a><popBold/><popBold/> (dead).</component>
+<crtrStatus exist="78109933" hostile="1" disengaged="1" dead="1" sleeping="1"/><component id='room players'></component>
+<component id='room exits'>Obvious paths: <d>north</d>, <d>south</d>, <d>west</d>.<compass></compass></component>
+<component id='room extra'></component>
+<resource picture="0"/><style id="roomName" />[The Crossing, Champions' Square] (10070)
+<style id=""/>  You also see a <a exist="-24190" noun="structure">sturdy stone structure</a> and <pushBold/><pushBold/>a <a exist="78109933" noun="cultist">Voidgazer death cultist</a><popBold/><popBold/> (dead).
+<crtrStatus exist="78109933" hostile="1" disengaged="1" dead="1" sleeping="1"/>Obvious paths: <d>north</d>, <d>south</d>, <d>west</d>.
+<compass><dir value="n"/><dir value="s"/><dir value="w"/></compass><component id='room players'></component>
+<prompt time="1795372009">&gt;</prompt>

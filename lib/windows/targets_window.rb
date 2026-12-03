@@ -17,7 +17,9 @@ require_relative '../styled_text'
 # +monsterbold+ preset, a dead, sleeping or prone one in that state's
 # preset (as the room window does), and the current target underlined,
 # in the +current-preset+ colors when that preset is defined. With links
-# on, a click on a target's name sends +target #id+.
+# on, a click on a target's name sends its command (GemStone's
+# +target #id+; DragonRealms has none). With +show-engagement+, a
+# DragonRealms creature engaged with the character is marked +[eng]+.
 #
 # With +layout='inline'+ the targets are one comma-separated list,
 # wrapped to the window, as targetlist.lic sent them. In list mode, a
@@ -67,6 +69,10 @@ class TargetsWindow < BaseWindow
   # @return [Boolean] whether a row shows the target's health
   attr_accessor :show_health
 
+  # @return [Boolean] whether a row marks a target engaged with the
+  #   character (DragonRealms) as +[eng]+, when it is in no other state
+  attr_accessor :show_engagement
+
   # @return [SharedState, nil] read for whether links are on
   attr_accessor :shared_state
 
@@ -82,6 +88,7 @@ class TargetsWindow < BaseWindow
     @current_preset = nil
     @layout_mode = :list
     @show_health = false
+    @show_engagement = false
     @shared_state = nil
     super
   end
@@ -189,7 +196,7 @@ class TargetsWindow < BaseWindow
   # @param offset [Integer] where the entry starts in the row
   # @return [Array(String, Array<Hash>)]
   def entry(target, offset)
-    state = self.class.state_label(target[:flags])
+    state = self.class.state_label(target[:flags]) || ('eng' if @show_engagement && target[:engaged])
     prefix = state ? "[#{state}] " : ''
     start = offset + prefix.length
     name = target[:name].to_s
@@ -223,7 +230,7 @@ class TargetsWindow < BaseWindow
       colors = colors.merge(ul: 'true')
     end
     run = { start: start, end: finish, **colors }
-    run[:cmd] = "target ##{target[:id]}" if links_enabled
+    run[:cmd] = target[:command] if links_enabled && target[:command]
     [run]
   end
 
@@ -258,6 +265,8 @@ end
 #   comma-separated list, wrapped).
 # - +show-health+: +y+ to show the share of each target's health left
 #   (GemStone sends it).
+# - +show-engagement+: +y+ to mark a target engaged with the character as
+#   +[eng]+ when it is in no other state (DragonRealms says which are).
 # - +creatures-preset+, +dead-preset+, +sleeping-preset+, +prone-preset+:
 #   the presets of a live target's name and of a target in each state, as
 #   the room window's (defaults: monsterbold, creatureDead, creatureSleeping,
@@ -280,6 +289,7 @@ BaseWindow.register_type('targets') do |height, width, top, left, element, wm|
   window.current_preset = preset.call('current-preset')
   window.layout_mode = element.attributes['layout']
   window.show_health = BaseWindow.parse_flag_attr(element, 'show-health')
+  window.show_engagement = BaseWindow.parse_flag_attr(element, 'show-engagement')
   window.shared_state = wm.shared_state
   # A window built from scratch starts with the list last sent (see
   # WindowManager#last_targets); a kept one has its own.
