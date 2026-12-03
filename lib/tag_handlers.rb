@@ -738,19 +738,35 @@ module TagHandlers
     @router.resync
   end
 
-  # Handle <clearStream id="percWindow"/> tag: it clears the spell window,
-  # and the spell lines that follow it up to the next prompt are the spell
-  # window's, unless a percWindow pushStream comes (see
+  # Handle <clearStream id="..."/> tag. A percWindow clear clears the
+  # spell window, and the spell lines that follow it up to the next prompt
+  # are the spell window's, unless a percWindow pushStream comes (see
   # GameTextProcessor#handle_game_text).
   #
+  # Any other stream's clear clears the window that shows that stream
+  # alone (see StreamWindow#clear_stream), since its whole content comes
+  # again next: the game's +Spells+, +bounty+ or +inv+, or a Lich script's
+  # panel, such as moonwatch.lic's +moonWindow+. The text read so far on
+  # the line is older than the clear, so it is shown first. Main is never
+  # cleared, nor the room streams, which the room window builds from its
+  # components (see RoomAssembler).
+  #
   # @param xml [String] the tag
-  # @param _text_buffer [String] the text collected so far on the line (unused)
+  # @param text_buffer [String] the text collected so far on the line
   # @return [void]
-  def handle_clear_stream(xml, _text_buffer)
-    return unless XmlTokenizer.attrs(xml)['id'] == Streams::PERC
+  def handle_clear_stream(xml, text_buffer)
+    id = XmlTokenizer.attrs(xml)['id']
+    return unless id
 
-    @event_bus.emit(:clear_spells)
-    @spell_refresh = true
+    id = Streams.canonical(id)
+    if id == Streams::PERC
+      @event_bus.emit(:clear_spells)
+      @spell_refresh = true
+    elsif id != Streams::MAIN && !id.start_with?(Streams::ROOM)
+      flush_text_buffer(text_buffer)
+      @event_bus.emit(:clear_stream, id: id)
+      @pending_render.request_update
+    end
   end
 
   # Handle <cmdlist ...>, the start of the game's command table for coord

@@ -830,12 +830,20 @@ RSpec.describe TagHandlers do
       expect(events).to eq [{ type: :clear_spells }]
     end
 
-    it 'clears nothing for another stream' do
-      events = collect_events(:clear_spells)
+    it 'clears another stream with a clear_stream event, not the spell window' do
+      events = collect_events(:clear_spells, :clear_stream)
 
       receive_from_server('<clearStream id="other"/>')
 
-      expect(events).to be_empty
+      expect(events).to eq [{ type: :clear_stream, id: 'other' }]
+    end
+
+    it 'clears a stream by its canonical id' do
+      events = collect_events(:clear_stream)
+
+      receive_from_server('<clearStream id="ShopWindow"/>')
+
+      expect(events).to eq [{ type: :clear_stream, id: 'shopWindow' }]
     end
   end
 

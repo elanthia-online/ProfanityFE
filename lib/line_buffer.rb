@@ -204,6 +204,18 @@ class LineBuffer
     @logical.empty?
   end
 
+  # Discard the stored lines and return to the live view, keeping the row
+  # and logical-line counters monotonic.
+  #
+  # @return [void]
+  def clear
+    @lines = []
+    @logical.clear
+    @pos = 0
+    @unwrapped = false
+    @view = nil
+  end
+
   # @return [Boolean] whether the view is at the newest row (not scrolled back)
   def live?
     pos.zero?

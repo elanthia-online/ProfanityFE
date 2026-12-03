@@ -2173,6 +2173,15 @@ on text and tabbed windows.
    `except` list. For a shop tab, add it to a tabbed window's tabs:
    `tabs='main,combat,assess,shopWindow'`.
 
+**Stream clears.** When the server clears a stream (`<clearStream>`) and sends
+its whole content again, as moonwatch.lic does for `moonWindow` every minute,
+or GemStone does for `Spells`, `bounty` and `inv`, the window that shows that
+stream alone is emptied first, so it shows only the newest copy. In a tabbed
+window only that stream's tab is emptied. A window whose `value` lists more
+than one stream keeps its scrollback. `main`, the room window and a stream
+that falls back to `main` are never cleared. The spell window (`percWindow`)
+has its own refresh, described above.
+
 ### Special Stream Processing
 
 - **death**: Death messages are reformatted to `HH:MM PlayerName` with a red

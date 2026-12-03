@@ -285,6 +285,31 @@ RSpec.describe LineBuffer do
     end
   end
 
+  describe '#clear' do
+    it 'drops every line and goes live, keeping the appended count' do
+      push_lines('l1', 'l2', 'l3', 'l4')
+      buffer.scroll_back(2, 2)
+
+      buffer.clear
+
+      expect(buffer).to be_empty
+      expect(buffer).to be_live
+      expect(buffer.lines_appended).to eq 4
+      push_lines('l5')
+      expect(shown(2)).to eq ['l5']
+    end
+
+    it 'drops a re-wrap put off by fit(later: true)' do
+      push_lines('a long line to wrap')
+      buffer.fit(5, 3, later: true)
+
+      buffer.clear
+      push_lines('new')
+
+      expect(shown(3)).to eq ['new']
+    end
+  end
+
   describe '#visible_count' do
     it 'is the height when the buffer overflows the text area' do
       push_lines('l1', 'l2', 'l3')

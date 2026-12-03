@@ -27,6 +27,10 @@ class SinkWindow
   # @return [void]
   def route_string(*); end
 
+  # No-op: a sink shows nothing to clear.
+  # @return [void]
+  def clear_stream(*); end
+
   # No-op: sinks discard rendered lines.
   # @return [void]
   def add_line(*); end

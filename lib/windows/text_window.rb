@@ -65,6 +65,26 @@ class TextWindow < BaseWindow
     append_string(@line_buffer, string, string_colors, indent: indent, shown: true)
   end
 
+  # Mark this window as one that has shown more than one stream (its
+  # layout +value+ lists several), so its scrollback is never cleared for
+  # one of them, not even when a later layout keeps the window for a
+  # single stream: the lines of the others are still in it.
+  #
+  # @return [void]
+  def protect_shared_history
+    @shared_history = true
+  end
+
+  # Clear the window when the server clears the stream it shows (see
+  # {StreamWindow#clear_stream}), unless it has shown other streams too
+  # ({#protect_shared_history}).
+  #
+  # @param _id [String] the stream cleared
+  # @return [void]
+  def clear_stream(_id)
+    clear_text unless @shared_history
+  end
+
   # Fill the window with blank lines, one per row, so that the text a
   # new window gets starts on its bottom row and moves up as more comes.
   # A layout does this to each text window it adds.
@@ -135,6 +155,7 @@ BaseWindow.register_type('text') do |height, width, top, left, element, wm|
   window.max_buffer_size = element.attributes['buffer-size'] || 1000
   window.time_stamp = BaseWindow.parse_flag_attr(element, 'timestamp')
   window.clock = wm.clock
+  window.protect_shared_history if streams.uniq.size > 1
   # A window with no value is still built, and shows no stream.
   streams.each do |str|
     wm.stream[str] = window
