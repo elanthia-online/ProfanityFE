@@ -84,6 +84,30 @@ RSpec.describe 'Combat stream routing' do
   context 'with a tabbed target list' do
     let(:layout) { "<window class='tabbed' top='0' left='0' height='4' width='60' tabs='main,combat'/>" }
 
+    it 'replaces targets after resizing the window while combat is hidden' do
+      window = @wm.stream['combat']
+      receive_from_server('<pushStream id="combat"/>A rat<popStream/>')
+      window.resize(4, 50)
+      window.redraw_after_resize
+
+      receive_from_server('<clearStream id="combat"/><pushStream id="combat"/>A goblin<popStream/>')
+      window.switch_tab('combat')
+
+      expect(window.rows.drop(1).reject(&:empty?)).to eq ['A goblin']
+    end
+
+    it 'keeps a remote URL in the main tab when targets refresh' do
+      state.remote_url = true
+      window = @wm.stream['combat']
+      window.switch_tab('combat')
+
+      receive_from_server('<LaunchURL src="/dr"/>',
+                          '<clearStream id="combat"/><pushStream id="combat"/>A goblin<popStream/>')
+      window.switch_tab('main')
+
+      expect(window.rows).to include(' * LaunchURL: https://www.play.net/dr')
+    end
+
     it 'clears the combat tab whether hidden or visible' do
       window = @wm.stream['combat']
       receive_from_server('Story text.', '<pushStream id="combat"/>A rat<popStream/>')
@@ -109,6 +133,23 @@ RSpec.describe 'Combat stream routing' do
       receive_from_server('Story text.', '<pushStream id="combat"/>A rat<popStream/>', '<clearStream id="combat"/>')
 
       expect(shown_in('main')).to eq ['Story text.', 'A rat']
+    end
+
+    it 'keeps the shared scrollback after the layout reuses the pane for combat alone' do
+      receive_from_server('Story text.', '<pushStream id="combat"/>A rat<popStream/>')
+      shared = @wm.stream['combat']
+      LAYOUT['separate'] = REXML::Document.new(<<~XML).root
+        <layout>
+          <window class='text' top='0' left='0' height='3' width='60' value='combat'/>
+          <window class='text' top='3' left='0' height='3' width='60' value='main'/>
+        </layout>
+      XML
+      @wm.load_layout('separate')
+      expect(@wm.stream['combat']).to equal(shared)
+
+      receive_from_server('<clearStream id="combat"/><pushStream id="combat"/>A goblin<popStream/>')
+
+      expect(shown_in('combat')).to eq ['Story text.', 'A rat', 'A goblin']
     end
   end
 end

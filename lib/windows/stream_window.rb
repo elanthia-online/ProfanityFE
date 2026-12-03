@@ -43,8 +43,8 @@ module StreamWindow
   def component_closed; end
 
   # The game cleared a stream (+<clearStream id="percWindow"/>+) and sends
-  # its whole content again next. Default: nothing, so the lines already
-  # shown stay, as for any other stream.
+  # its whole content again next. The default hook leaves the displayed
+  # lines in place.
   #
   # @return [void]
   def stream_cleared; end

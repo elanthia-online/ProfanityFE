@@ -209,7 +209,7 @@ class LineBuffer
   #
   # @return [void]
   def clear
-    @lines.clear
+    @lines = []
     @logical.clear
     @pos = 0
     @unwrapped = false

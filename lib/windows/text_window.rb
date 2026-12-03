@@ -65,6 +65,21 @@ class TextWindow < BaseWindow
     append_string(@line_buffer, string, string_colors, indent: indent, shown: true)
   end
 
+  # Keep this pane's combined scrollback even if a later layout reuses it
+  # for a single stream.
+  #
+  # @return [void]
+  def protect_shared_history
+    @shared_history = true
+  end
+
+  # Clear a dedicated combat pane when its contents can be replaced safely.
+  #
+  # @return [void]
+  def clear_combat
+    clear_text unless @shared_history
+  end
+
   # Fill the window with blank lines, one per row, so that the text a
   # new window gets starts on its bottom row and moves up as more comes.
   # A layout does this to each text window it adds.
@@ -135,6 +150,7 @@ BaseWindow.register_type('text') do |height, width, top, left, element, wm|
   window.max_buffer_size = element.attributes['buffer-size'] || 1000
   window.time_stamp = BaseWindow.parse_flag_attr(element, 'timestamp')
   window.clock = wm.clock
+  window.protect_shared_history if streams.uniq.size > 1
   # A window with no value is still built, and shows no stream.
   streams.each do |str|
     wm.stream[str] = window

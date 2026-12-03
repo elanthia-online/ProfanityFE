@@ -187,8 +187,7 @@ class EventBridge
       when TabbedTextWindow
         window.clear_tab(Streams::COMBAT)
       when TextWindow
-        # A text window shared by several streams has one combined history.
-        window.clear_text if @wm.stream.one? { |_id, pane| pane.equal?(window) }
+        window.clear_combat
       end
     end
 
@@ -200,9 +199,9 @@ class EventBridge
 
       if data[:remote]
         # --remote-url: display URL on screen for copy/paste (SSH/remote sessions)
-        window.add_string(' *'.dup)
-        window.add_string(" * LaunchURL: #{data[:url]}")
-        window.add_string(' *'.dup)
+        [' *', " * LaunchURL: #{data[:url]}", ' *'].each do |line|
+          window.route_string(line.dup, [], MAIN_STREAM)
+        end
       else
         # Default: open URL in system browser
         UrlLauncher.open(data[:url])
