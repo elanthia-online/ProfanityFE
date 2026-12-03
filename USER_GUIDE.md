@@ -1956,8 +1956,13 @@ hex color. This is useful on terminals that do not support color reprogramming.
 | `--default-color-id` | `7` | The curses color ID used for the default foreground |
 | `--default-background-color-id` | `0` | The curses color ID used for the default background |
 
-These correspond to curses color slot IDs (0-255). The default values of 7
-(white) and 0 (black) work on most terminals.
+These correspond to curses color slot IDs, from 0 up to one less than the
+number of colors your terminal has (0-255 on a 256-color terminal, 0-7 on an
+8-color one). The default values of 7 (white) and 0 (black) work on most
+terminals. `-1` means the terminal's own color and needs `--use-default-colors`
+(see below). ProfanityFE refuses to start, with a message saying which IDs the
+terminal has, when either ID is outside that range (or the terminal has no
+colors at all).
 
 ### Transparent Background
 

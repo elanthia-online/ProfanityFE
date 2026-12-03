@@ -19,6 +19,11 @@ module ColorManager
   # reports far more pairs (xterm-256color reports 32767).
   MAX_RENDERABLE_COLOR_PAIRS = 256
 
+  # Raised by {.configure} when a default color id is not one of the
+  # terminal's colors. The message is what profanity.rb prints to stderr
+  # before it exits 1.
+  class ColorIdError < StandardError; end
+
   @default_color_id = 7
   @default_background_color_id = 0
   @default_color_code = nil
@@ -63,7 +68,13 @@ module ColorManager
     # @param default_background_color_id [Integer] curses color ID for default background
     # @param custom_colors [Boolean] whether to use init_color for custom RGB colors
     # @return [void]
+    # @raise [ColorIdError] if the terminal has no colors, or a default
+    #   color id is neither -1 nor one of the terminal's colors (0 to
+    #   Curses.colors - 1); nothing is changed
     def configure(default_color_id:, default_background_color_id:, custom_colors:)
+      check_color_id('--default-color-id', default_color_id)
+      check_color_id('--default-background-color-id', default_background_color_id)
+
       @default_color_id = default_color_id
       @default_background_color_id = default_background_color_id
       @custom_colors = custom_colors
@@ -227,6 +238,29 @@ module ColorManager
       return nil if code.nil?
 
       code[/\A#?(\h{6})\z/, 1]&.downcase
+    end
+
+    # Check that a default color id is one curses can use: -1 (the
+    # inherited terminal color) or one of the terminal's colors. Curses
+    # has no palette entry for any other id (+Curses.color_content+
+    # returns nil) and +Curses.init_pair+ rejects it, which would leave
+    # the default pair black on black. A terminal with no colors at all
+    # can't show any color pair, so it is refused whatever the id.
+    #
+    # @param option [String] the command-line option the id comes from
+    # @param id [Integer] curses color id
+    # @return [void]
+    # @raise [ColorIdError] if the terminal has no colors, or +id+ is
+    #   neither -1 nor below Curses.colors
+    def check_color_id(option, id)
+      colors = Curses.colors
+      term = ENV.fetch('TERM', '')
+      raise ColorIdError, "TERM=#{term} has no colors; ProfanityFE needs a color terminal" unless colors.positive?
+      return if id == -1 || (0...colors).cover?(id)
+
+      raise ColorIdError, "#{option}=#{id} is not one of this terminal's colors " \
+                          "(TERM=#{term} has colors 0-#{colors - 1}; -1 with --use-default-colors " \
+                          "uses the terminal's own color)"
     end
 
     # Read a curses color's palette entry as a hex code. The inherited

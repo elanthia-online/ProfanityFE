@@ -162,11 +162,19 @@ Curses.use_default_colors if cli_options[:use_default_colors]
 # Whether to redefine terminal colors: --custom-colors, else Curses.can_change_color?.
 CUSTOM_COLORS = cli_options[:custom_colors].nil? ? Curses.can_change_color? : cli_options[:custom_colors]
 
-ColorManager.configure(
-  default_color_id: DEFAULT_COLOR_ID,
-  default_background_color_id: DEFAULT_BACKGROUND_COLOR_ID,
-  custom_colors: CUSTOM_COLORS
-)
+# A default color id the terminal doesn't have: close curses, so the
+# message lands on the normal terminal, print it and exit 1.
+begin
+  ColorManager.configure(
+    default_color_id: DEFAULT_COLOR_ID,
+    default_background_color_id: DEFAULT_BACKGROUND_COLOR_ID,
+    custom_colors: CUSTOM_COLORS
+  )
+rescue ColorManager::ColorIdError => e
+  Curses.close_screen
+  $stderr.puts "#{File.basename($PROGRAM_NAME)}: #{e.message}"
+  exit 1
+end
 
 # ========== RUN ==========
 boot_profiler.mark('constants + color config')
