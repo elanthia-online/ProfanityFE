@@ -247,16 +247,30 @@ module ColorManager
     # the default pair black on black. A terminal with no colors at all
     # can't show any color pair, so it is refused whatever the id.
     #
+    # -1 works only once +Curses.use_default_colors+ has taken effect,
+    # which it doesn't on a terminal whose terminfo entry can't reset to
+    # the default colors (TERM=terminology), and the curses gem doesn't
+    # report that. So -1 is tried on pair 1, the first pair the pool hands
+    # out, which sets it again before it is drawn with.
+    #
     # @param option [String] the command-line option the id comes from
     # @param id [Integer] curses color id
     # @return [void]
-    # @raise [ColorIdError] if the terminal has no colors, or +id+ is
-    #   neither -1 nor below Curses.colors
+    # @raise [ColorIdError] if the terminal has no colors, +id+ is -1 and
+    #   curses refuses it in a color pair, or +id+ is neither -1 nor below
+    #   Curses.colors
     def check_color_id(option, id)
       colors = Curses.colors
       term = ENV.fetch('TERM', '')
       raise ColorIdError, "TERM=#{term} has no colors; ProfanityFE needs a color terminal" unless colors.positive?
-      return if id == -1 || (0...colors).cover?(id)
+      return if (0...colors).cover?(id)
+
+      if id == -1
+        return if Curses.init_pair(1, -1, -1)
+
+        raise ColorIdError, "#{option}=-1: TERM=#{term} can't use the terminal's own colors " \
+                            '(it needs --use-default-colors, and a terminal that supports it)'
+      end
 
       raise ColorIdError, "#{option}=#{id} is not one of this terminal's colors " \
                           "(TERM=#{term} has colors 0-#{colors - 1}; -1 with --use-default-colors " \

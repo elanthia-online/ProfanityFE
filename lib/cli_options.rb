@@ -140,8 +140,8 @@ module CliOptions
       opts.on('--template=FILE', 'Template file name (from templates/)') { |v| options[:template] = v }
       opts.on('--port=PORT', Integer, 'Game server port (default: 8000)') { |v| options[:port] = v }
       opts.on('--host=HOST', 'Game server host (default: 127.0.0.1)') { |v| options[:host] = v }
-      opts.on('--default-color-id=ID', Integer, 'Default foreground color (default: 7)') { |v| options[:default_color_id] = v }
-      opts.on('--default-background-color-id=ID', Integer, 'Default background color (default: 0)') { |v| options[:default_background_color_id] = v }
+      opts.on('--default-color-id=ID', Integer, 'Default foreground color (default: 7; -1 needs --use-default-colors)') { |v| options[:default_color_id] = v }
+      opts.on('--default-background-color-id=ID', Integer, 'Default background color (default: 0; -1 needs --use-default-colors)') { |v| options[:default_background_color_id] = v }
       opts.on('--custom-colors=MODE', %w[on off yes no], 'Force custom color mode (on/off/yes/no)') do |v|
         options[:custom_colors] = %w[on yes].include?(v)
       end

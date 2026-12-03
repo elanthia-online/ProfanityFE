@@ -214,7 +214,7 @@ module Curses
   def self.can_change_color? = false
   def self.colors = 256
   def self.color_pairs = 256
-  def self.init_pair(*) = nil
+  def self.init_pair(*) = true
   def self.init_color(*) = nil
   def self.color_content(*) = [0, 0, 0]
   def self.doupdate = TerminalScreen.doupdate

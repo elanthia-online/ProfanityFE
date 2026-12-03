@@ -289,6 +289,23 @@ RSpec.describe ColorManager do
       end
     end
 
+    # TERM=terminology reports 256 colors, but curses refuses -1 in a pair
+    # even after use_default_colors, and the gem doesn't say so.
+    context 'when curses refuses -1 in a color pair' do
+      before { allow(Curses).to receive(:init_pair).with(1, -1, -1).and_return(false) }
+
+      it 'refuses a -1 default, saying the terminal cannot use its own colors' do
+        expect { ColorManager.configure(default_color_id: 7, default_background_color_id: -1, custom_colors: false) }
+          .to raise_error(ColorManager::ColorIdError,
+                          /\A--default-background-color-id=-1: TERM=\S* can't use the terminal's own colors /)
+      end
+
+      it 'does not try -1 when neither default is -1' do
+        expect { ColorManager.configure(default_color_id: 7, default_background_color_id: 0, custom_colors: false) }
+          .not_to raise_error
+      end
+    end
+
     context 'on an 8-color terminal' do
       let(:colors) { 8 }
 

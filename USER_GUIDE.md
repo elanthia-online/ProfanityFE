@@ -76,8 +76,8 @@ ProfanityFE connects to `127.0.0.1` on the specified port.
 | `--rich-stream` | off | Tell Lich that Profanity reads DragonRealms' rich stream, so Lich sends it unchanged (needs a Lich that reads `SET_FRONTEND_CAPS`; see [The rich stream and `--rich-stream`](#the-rich-stream-and---rich-stream)) |
 | `--remote-url` | off | Display LaunchURLs as text instead of opening browser (for SSH/remote sessions) |
 | `--log-gags` | off | Write every gagged line to the log in full (see [Gag Patterns](#6-gag-patterns)) |
-| `--default-color-id=<id>` | `7` | Curses color ID for the default foreground color |
-| `--default-background-color-id=<id>` | `0` | Curses color ID for the default background color |
+| `--default-color-id=<id>` | `7` | Curses color ID for the default foreground color (`-1`: the terminal's own, with `--use-default-colors`) |
+| `--default-background-color-id=<id>` | `0` | Curses color ID for the default background color (`-1`: the terminal's own, with `--use-default-colors`) |
 | `--custom-colors=<on\|off\|yes\|no>` | auto-detected | Force custom color mode on or off |
 | `--use-default-colors` | off | Call `Curses.use_default_colors` for transparent background support |
 | `--log-file=<path>` | see below | Full path for the log file (overrides --log-dir and --char) |
@@ -1960,9 +1960,10 @@ These correspond to curses color slot IDs, from 0 up to one less than the
 number of colors your terminal has (0-255 on a 256-color terminal, 0-7 on an
 8-color one). The default values of 7 (white) and 0 (black) work on most
 terminals. `-1` means the terminal's own color and needs `--use-default-colors`
-(see below). ProfanityFE refuses to start, with a message saying which IDs the
-terminal has, when either ID is outside that range (or the terminal has no
-colors at all).
+(see below). ProfanityFE refuses to start, with a message saying why, when
+either ID is not one it can use: past the terminal's last color, below -1, or
+-1 without `--use-default-colors` or on a terminal that can't use its own
+colors. It also refuses a terminal with no colors at all.
 
 ### Transparent Background
 
