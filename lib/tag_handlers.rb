@@ -867,7 +867,13 @@ module TagHandlers
   # block. Each tag gives the creature's whole state, so a flag left out is
   # no longer set (a "prone" goes when the creature clambers to its feet).
   # The room window shows the first of {CREATURE_STATES} set (see
-  # RoomAssembler#creature_status).
+  # RoomAssembler#creature_status). The whole state also goes out, with or
+  # without a room window, for whoever lists creatures (a target list):
+  #
+  #   event_bus.emit(:creature_status, exist: '7', flags: [:hostile, :dead], health: 0, maxhealth: 300)
+  #
+  # +flags+ are the attributes set to 1, in the tag's order; +health+ and
+  # +maxhealth+ are nil when the tag has none (DragonRealms).
   #
   # @param xml [String] the tag
   # @param _text_buffer [String] the text collected so far on the line (unused)
@@ -877,6 +883,9 @@ module TagHandlers
     return unless (exist = attrs['exist'])
 
     @room.creature_status(exist, CREATURE_STATES.find { |state| attrs[state] == '1' }&.to_sym)
+    flags = attrs.except('exist', 'health', 'maxhealth').filter_map { |name, value| name.to_sym if value == '1' }
+    @event_bus.emit(:creature_status, exist: exist, flags: flags,
+                                      health: attrs['health']&.to_i, maxhealth: attrs['maxhealth']&.to_i)
   end
 
   # Handle <indicator id='IconXXX' visible='y|n'/> tag.

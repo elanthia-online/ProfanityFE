@@ -439,6 +439,8 @@ class RoomAssembler
 
     # The compass follows the exits, with or without a RoomWindow
     update_compass(RoomPart.from_chunk(text, marks)) if stream == Streams::ROOM_EXITS
+    # And the room's creatures go to whoever lists them (a target list)
+    room_creatures(text, marks) if stream == Streams::ROOM_OBJS
 
     # Without a RoomWindow, only handle room players for the indicator
     unless room_window?
@@ -605,6 +607,23 @@ class RoomAssembler
     @pending_render.request_room_render
     @lich_lines_shown = true
     @pending_render.request_update
+  end
+
+  # Announce the creatures a room objs component names, with or without a
+  # RoomWindow:
+  #
+  #   event_bus.emit(:room_creatures, creatures: [{ text:, name:, exist:, noun: }], partial: false)
+  #
+  # (see RoomPart.creature_refs). An empty component names none. +partial+
+  # is true for a list the game cut short (see
+  # Games::Rules#room_list_cut_short?), which doesn't hold the whole room.
+  #
+  # @param text [String] the component's text
+  # @param marks [Array<Hash>] the room marks for +text+
+  # @return [void]
+  def room_creatures(text, marks)
+    @event_bus.emit(:room_creatures, creatures: RoomPart.creature_refs(text, marks),
+                                     partial: @game_rules.room_list_cut_short?(text.strip) ? true : false)
   end
 
   # Whether the layout has a RoomWindow.
