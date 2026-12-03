@@ -355,6 +355,18 @@ RSpec.describe EventBridge do
       expect(Process).not_to have_received(:spawn)
     end
 
+    it 'shows the URL in the main tab of a tabbed main window, whichever tab is shown' do
+      load("<window class='tabbed' top='0' left='0' height='5' width='60' tabs='main,combat'/>", id: 'tabbed')
+      window = wm.stream['main']
+      window.switch_tab('combat')
+
+      event_bus.emit(:launch_url, url: 'https://www.play.net/dr', remote: true)
+
+      expect(window.rows.drop(1)).to all(eq '')
+      window.switch_tab('main')
+      expect(window.rows.drop(1)).to eq [' *', ' * LaunchURL: https://www.play.net/dr', ' *', '']
+    end
+
     it 'opens the URL with UrlLauncher otherwise, showing nothing' do
       allow(UrlLauncher).to receive(:open)
 

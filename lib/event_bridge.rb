@@ -188,10 +188,11 @@ class EventBridge
       next unless window
 
       if data[:remote]
-        # --remote-url: display URL on screen for copy/paste (SSH/remote sessions)
-        window.add_string(' *'.dup)
-        window.add_string(" * LaunchURL: #{data[:url]}")
-        window.add_string(' *'.dup)
+        # --remote-url: display URL on screen for copy/paste (SSH/remote
+        # sessions), in the main tab of a tabbed window whichever tab is shown
+        [' *', " * LaunchURL: #{data[:url]}", ' *'].each do |line|
+          window.route_string(line.dup, [], MAIN_STREAM)
+        end
       else
         # Default: open URL in system browser
         UrlLauncher.open(data[:url])
