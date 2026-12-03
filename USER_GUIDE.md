@@ -1010,7 +1010,52 @@ _respond "<dialogData id='ProfanityCustom' clear='t'></dialogData>"
 
 ---
 
-#### 3.10 Command Window (`class='command'`)
+#### 3.10 Targets Window (`class='targets'`)
+
+Shows the creatures you can fight, one per row: the current target
+underlined, each creature's state in brackets (`[stu]` for stunned, `[sle]`
+sleeping, `[pro]` prone, `[dea]` dead...), and, if you want, how much health it
+has left. The window is filled natively from the game's own data, so no
+external script is needed. It replaces `targetlist.lic`, and unlike that
+script it doesn't borrow (or clear) the `combat` stream.
+
+- **GemStone IV:** the list is the game's target list (the combat dialog's
+  dropdown), in the game's order, with the current target first. Dead
+  creatures still in the room come last. Each creature is named as the room
+  names it, and its state and health come from the game's creature status.
+  A creature's appendages (an arm, a tentacle) and animated objects are left
+  out, as Lich's `GameObj.targets` leaves them out.
+
+Live targets are drawn in the `monsterbold` preset. A dead, sleeping or prone
+target is drawn in that state's preset when it is defined, as in the room
+window (`creatureDead`, `creatureSleeping`, `creatureProne`). With links on
+(`.links`), clicking a target's name sends `target #id`. A list longer than
+the window ends in a `+N more` row.
+
+**Attributes:**
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `class` | yes | Must be `'targets'` |
+| `top` | yes | Top row position |
+| `left` | yes | Left column position |
+| `height` | yes | Height in rows |
+| `width` | yes | Width in columns |
+| `value` | no | Registry key (default `'targets'`). A window with the same key in the previous layout is reused, keeping its list |
+| `layout` | no | `list` (one target per row, the default) or `inline` (one comma-separated list, wrapped, as `targetlist.lic` showed it) |
+| `show-health` | no | `y` to show the share of each target's health left (GemStone sends it) |
+| `creatures-preset` | no | Preset of a live target's name (default `monsterbold`) |
+| `dead-preset` / `sleeping-preset` / `prone-preset` | no | Presets of a target in that state (defaults `creatureDead`, `creatureSleeping`, `creatureProne`) |
+| `current-preset` | no | Preset of the current target's name, which is underlined either way (default: the target's own colors) |
+
+**Example:**
+
+```xml
+<!-- Targets under the room window, with health -->
+<window class='targets' top='12' left='0' height='6' width='44' show-health='y'/>
+```
+
+#### 3.11 Command Window (`class='command'`)
 
 The single-line input area where you type commands. There must be exactly one
 command window in each layout.
@@ -1046,7 +1091,7 @@ it can't follow a link or select text you can't see.
 
 ---
 
-#### 3.11 Sink Window (`class='sink'`)
+#### 3.12 Sink Window (`class='sink'`)
 
 A null window that silently discards all content routed to it. Use this to hide
 game streams you do not want to see without creating a visible window.
@@ -1078,7 +1123,7 @@ are in the log meanwhile.
 
 ---
 
-#### 3.12 Complete Layout Example
+#### 3.13 Complete Layout Example
 
 Here is a full working layout that demonstrates all window types:
 
