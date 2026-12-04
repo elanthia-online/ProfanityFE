@@ -685,7 +685,8 @@ module TagHandlers
     @router.open_stream(stream, push: XmlTokenizer.start_tag_name(xml) == 'pushStream')
   end
 
-  # Handle <popStream.../>, </component>, or </compDef> stream-closing tag.
+  # Handle <popStream.../>, </component>, </compDef> or </stream>
+  # stream-closing tag.
   # Flushes accumulated text, then returns to the innermost pushStream
   # still open (the main window when none is; see StreamRouter#close_stream).
   #
