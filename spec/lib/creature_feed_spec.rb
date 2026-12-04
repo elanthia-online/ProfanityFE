@@ -132,6 +132,65 @@ RSpec.describe 'Creature feed' do
         expect(events.drop(before).map { |e| e[:exist] }).to eq ['10']
       end
 
+      # A LOOK with room descriptions on: the objects follow the description
+      # on its line (spec/fixtures/room_pipeline: dr_desc_on_look,
+      # dr_inline_only), and no room objs component comes
+      it 'names the creatures of an objects line that follows the description' do
+        { 'dr_desc_on_look' => 7, 'dr_inline_only' => 2 }.each do |name, count|
+          events = collect(:room_creatures)
+          lines = fixture('room_pipeline', name)
+          room_id = lines.join[/roomName" \/>\[[^\]]*\] \((\d+)\)/, 1]
+
+          receive_from_server(*(room_id ? ["<nav rm='#{room_id}'/>"] : []), *lines)
+
+          expect(events.last[:creatures].length).to eq count
+        end
+      end
+
+      it 'names every creature after a list cut short, its objects following the description' do
+        events = collect(:room_creatures)
+        lines = fixture('room_pipeline', 'dr_cut_short_objs').map do |line|
+          line.sub('<style id=""/>  You also see', %(<style id=""/><preset id='roomDesc'>Ice.</preset>  You also see))
+        end
+
+        receive_from_server(*lines)
+
+        expect(events.reject { |e| e[:creatures].empty? }.map { |e| e[:creatures].length }).to eq [5, 16]
+      end
+
+      # Two rooms of one name, as with DR's room ids off: the subtitle
+      # doesn't change, but the nav names another room. The move sends no
+      # room objs component and, here, no objects line yet.
+      it 'names none after a move to another room of the same name' do
+        events = collect(:room_creatures)
+        receive_from_server("<nav rm='4217405'/>", *fixture('room_pipeline', 'dr_rich_creatures'))
+        subtitle = fixture('room_pipeline', 'dr_rich_creatures').grep(/streamWindow id='room'/).first
+
+        receive_from_server("<nav rm='4217406'/>", subtitle, '<prompt time="2">&gt;</prompt>')
+
+        expect(events.last).to eq({ type: :room_creatures, creatures: [], partial: false })
+      end
+
+      it 'keeps the creatures when the nav names the same room again' do
+        events = collect(:room_creatures)
+        receive_from_server("<nav rm='4217405'/>", *fixture('room_pipeline', 'dr_rich_creatures'))
+        last = events.length
+
+        receive_from_server("<nav rm='4217405'/>", '<prompt time="2">&gt;</prompt>')
+
+        expect(events.length).to eq last
+      end
+
+      it 'names none for a new room by its subtitle, with no nav and no objects line' do
+        events = collect(:room_creatures)
+        receive_from_server(*fixture('room_pipeline', 'dr_rich_creatures'))
+        move = fixture('room_pipeline', 'dr_partial_components').reject { |line| line.start_with?('<nav', '<style id=""/>  You also see') }
+
+        receive_from_server(*move)
+
+        expect(events.last).to eq({ type: :room_creatures, creatures: [], partial: false })
+      end
+
       it 'names no creatures for an empty room objs component' do
         events = collect(:room_creatures)
 
