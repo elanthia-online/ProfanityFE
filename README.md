@@ -63,6 +63,16 @@ Run with `TERM=xterm-256color`, or `tmux-256color` from a current ncurses termin
 
 See [Modifier combinations](USER_GUIDE.md#available-key-names) in the User Guide.
 
+## Contributing
+
+PRs are squash-merged, and the PR title becomes the commit title, so title
+each PR as a [conventional commit](https://www.conventionalcommits.org/):
+`fix: keep the room title on a LOOK`, `feat(targets): show health`. CI's
+`pr-title` check enforces it. Releases are automated: Release Please keeps a
+release PR open with the next version and its CHANGELOG entry (`feat` for a
+minor version, `fix` for a patch, `!` for a breaking change). Merging that PR
+tags and publishes the release.
+
 ## License
 
 Licensed under the GNU General Public License v2.0. See [profanity.rb](profanity.rb) header for details.
