@@ -2147,6 +2147,7 @@ on text and tabbed windows.
 | `exp` | Experience/skill data (wired to exp windows) |
 | `percWindow` | Active spells/effects (wired to perc windows) |
 | `moonWindow` | Moon data |
+| `Spells` | GemStone's list of the spells you know, sent at login (as `<stream id="Spells">` lines after a clear). Not shown without a window of its own |
 | `shopWindow` | Shop listings: SHOP WINDOW, and every SHOP after it (DragonRealms sends this stream as `ShopWindow`; either spelling works in a layout, and a tab named either way is named `shopWindow`) |
 | `loot` | GemStone loot results (what LOOT or a box search found, and where it went) |
 | `room` | Room component data (title, desc, objects, players, exits) |

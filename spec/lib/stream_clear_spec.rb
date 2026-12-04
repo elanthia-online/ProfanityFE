@@ -111,6 +111,45 @@ RSpec.describe 'Stream clears' do
     expect(events).to eq [:clear_spells]
   end
 
+  # GemStone's list of known spells: a clear, then one <stream> element per
+  # line (a GemStone Test login, 2026-12-03).
+  let(:spell_list) do
+    [
+      '<streamWindow id="Spells" title="Spells" ifClosed="" resident="true" scroll="manual"/>',
+      '<clearStream id="Spells"/>',
+      '<stream id="Spells"><a exist="-11069569" coord="2524,1870" noun="">Major Elemental</a></stream>',
+      '<stream id="Spells"><a exist="-11069569" coord="2524,1884" noun="">Wizard Base</a></stream>',
+      '<stream id="Spells"> </stream>',
+      '<stream id="Spells">Major Elemental:</stream>',
+      '<stream id="Spells">  <a exist="-11069569" coord="2524,1865" noun="501">Sleep</a></stream>',
+      '<stream id="Spells">Wizard Base:</stream>',
+      '<stream id="Spells">  <a exist="-11069569" coord="2524,1865" noun="901">Minor Shock</a></stream>'
+    ]
+  end
+
+  context "with a window for GemStone's Spells list" do
+    let(:layout) do
+      <<~XML
+        <window class='text' top='0' left='0' height='3' width='60' value='main'/>
+        <window class='text' top='3' left='0' height='8' width='60' value='Spells'/>
+      XML
+    end
+
+    it 'shows the list sent as <stream> elements, once however often it comes, and nothing in main' do
+      receive_from_server('Story text.', *spell_list, *spell_list, 'More story.')
+
+      expect(shown_in('Spells')).to eq ['Major Elemental', 'Wizard Base', 'Major Elemental:', '  Sleep',
+                                        'Wizard Base:', '  Minor Shock']
+      expect(shown_in('main')).to eq ['Story text.', 'More story.']
+    end
+  end
+
+  it "keeps GemStone's Spells list out of main without a window for it" do
+    receive_from_server('Story text.', *spell_list, 'More story.')
+
+    expect(shown_in('main')).to eq ['Story text.', 'More story.']
+  end
+
   context 'with the stream in a tab' do
     let(:layout) { "<window class='tabbed' top='0' left='0' height='4' width='60' tabs='main,moonWindow'/>" }
 

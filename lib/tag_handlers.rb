@@ -72,6 +72,7 @@ module TagHandlers
     'pushStream'   => :handle_stream_open,
     'component'    => :handle_stream_open,
     'compDef'      => :handle_stream_open,
+    'stream'       => :handle_stream_open,
     'popStream'    => :handle_stream_close,
     'clearStream'  => :handle_clear_stream,
     'indicator'    => :handle_indicator_tag,
@@ -110,6 +111,7 @@ module TagHandlers
     'd'           => :handle_close_link,
     'component'   => :handle_stream_close,
     'compDef'     => :handle_stream_close,
+    'stream'      => :handle_stream_close,
     'cmdlist'     => :handle_ignored_tag,
     'dialogData'  => :handle_dialog_close,
     'room'        => :handle_room_close,
@@ -649,9 +651,12 @@ module TagHandlers
     flush_text_buffer(text_buffer)
   end
 
-  # Handle <pushStream>, <component>, or <compDef> stream-opening tag.
-  # Flushes accumulated text and switches the current stream (see
-  # StreamRouter#open_stream: only a pushStream nests).
+  # Handle <pushStream>, <component>, <compDef> or <stream> stream-opening
+  # tag. Flushes accumulated text and switches the current stream (see
+  # StreamRouter#open_stream: only a pushStream nests). GemStone sends its
+  # list of known spells as one <stream id="Spells">...</stream> element
+  # per line, after a <clearStream id="Spells"/> (see #handle_clear_stream);
+  # it closes as a component does.
   #
   # @param xml [String] the tag
   # @param text_buffer [String] the text collected so far on the line (tags removed); its length is where the tag sits
