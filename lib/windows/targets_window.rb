@@ -20,8 +20,10 @@ require_relative '../styled_text'
 # on, a click on a target's name sends +target #id+.
 #
 # With +layout='inline'+ the targets are one comma-separated list,
-# wrapped to the window, as targetlist.lic sent them. A list longer than
-# the window ends in a row that counts the targets left out.
+# wrapped to the window, as targetlist.lic sent them. In list mode, a
+# list longer than the window ends in a row that counts the targets left
+# out; inline, a list longer than the window is cut at its last row, which
+# ends in an ellipsis.
 #
 # The tracker sends the whole list each time it changes ({#apply_targets},
 # fed by +:targets_update+ events through {EventBridge}); the targets

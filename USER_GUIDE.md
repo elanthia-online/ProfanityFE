@@ -1030,7 +1030,8 @@ Live targets are drawn in the `monsterbold` preset. A dead, sleeping or prone
 target is drawn in that state's preset when it is defined, as in the room
 window (`creatureDead`, `creatureSleeping`, `creatureProne`). With links on
 (`.links`), clicking a target's name sends `target #id`. A list longer than
-the window ends in a `+N more` row.
+the window ends in a `+N more` row (in `inline` layout, its last row is
+cut and ends in `…`).
 
 **Attributes:**
 
