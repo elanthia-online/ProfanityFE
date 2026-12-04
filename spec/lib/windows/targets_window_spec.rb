@@ -34,8 +34,9 @@ RSpec.describe TargetsWindow do
 
   def screen = window_rows(window) { |w, y, x| w.link_cmd_at(y, x) }
 
-  def target(id, name, *flags, current: false, health: nil, maxhealth: nil)
-    { id: id, name: name, noun: nil, flags: flags, health: health, maxhealth: maxhealth, current: current }
+  def target(id, name, *flags, current: false, health: nil, maxhealth: nil, command: "target ##{id}", engaged: nil)
+    { id: id, name: name, noun: nil, flags: flags, health: health, maxhealth: maxhealth, current: current,
+      command: command, engaged: engaged }
   end
 
   def send_targets(*targets) = @event_bus.emit(:targets_update, targets: targets)
@@ -77,6 +78,13 @@ RSpec.describe TargetsWindow do
     expect(screen).to eq ['[stu] [kiramon stalker:red](target #4536691)']
   end
 
+  it 'sends nothing for a click on a target without a command' do
+    state.blue_links = true
+    send_targets(target('1', 'jeol moradu', command: nil))
+
+    expect(screen).to eq ['{jeol moradu:red}']
+  end
+
   it 'starts a window built later with the list last sent' do
     send_targets(target('1', 'rat'))
     LAYOUT['later'] = REXML::Document.new(<<~XML).root
@@ -104,6 +112,27 @@ RSpec.describe TargetsWindow do
                    target('3', 'ravager', :dead, health: -35, maxhealth: 750))
 
       expect(window.rows.map(&:rstrip).first(3)).to eq ['stalker 11%', 'rat', '[dea] ravager 0%']
+    end
+  end
+
+  context "with show-engagement='y'" do
+    let(:attrs) { "show-engagement='y'" }
+
+    it 'marks the engaged targets in no other state' do
+      send_targets(target('1', 'moradu', :hostile, engaged: true), target('2', 'rat', :hostile, engaged: false),
+                   target('3', 'wolf', :hostile, :stunned, engaged: true))
+
+      expect(window.rows.map(&:rstrip).first(3)).to eq ['[eng] moradu', 'rat', '[stu] wolf']
+    end
+
+    # The real GemStone hunt up to its first dropdown, when the targets are
+    # the room's hostiles: GemStone doesn't say who is engaged
+    it 'marks no GemStone creature engaged' do
+      hunt = fixture('targets', 'gs_kill')
+      receive_from_server(*hunt.take_while { |line| !line.include?('dDBTarget') })
+
+      expect(window.rows.map(&:rstrip).reject(&:empty?)).to include('sleek black kiramon stalker')
+      expect(window.rows.join).not_to include('[eng]')
     end
   end
 
