@@ -37,22 +37,7 @@ See the **[User Guide](USER_GUIDE.md)** for full documentation including setting
 - Gems to run the client:
   - [curses](https://rubygems.org/gems/curses) (~> 1.4)
   - [rexml](https://rubygems.org/gems/rexml) (~> 3.4)
-- Gems for development (the `test` group):
-  - [rspec](https://rubygems.org/gems/rspec) (~> 3.13): the test suite; a run that prints anything to stderr fails (capture output a spec expects with `output(...).to_stderr`)
-  - [rubocop](https://rubygems.org/gems/rubocop) (1.92.1, pinned in the `Gemfile`): style checks
-  - [yard](https://rubygems.org/gems/yard) (~> 0.9): API documentation; CI fails on YARD warnings, on any undocumented object (private methods included), and on YARD tags that don't match the code (see below)
-
-Install all dependencies with `bundle install`, or only the ones needed to run the client with `bundle config set --local without test && bundle install`.
-
-To run the YARD checks CI runs:
-
-```bash
-bundle exec yard doc --private --fail-on-warning --no-save --no-stats --output-dir /tmp/yard
-bundle exec yard stats --private --list-undoc --no-save  # must not list "Undocumented Objects:"
-bundle exec ruby script/check_yard_tags.rb
-```
-
-`script/check_yard_tags.rb` checks every method in the files listed in `.yardopts`: a typed `@param` for each parameter and none for a parameter it doesn't have, a `@return`, a `@yield` or `@yieldparam` if it yields, and a `@raise` if it raises. It prints each gap as `file:line Path: gap` and exits 1 if there is any. Pass file names to check only those files, or `--self-test` to check the checker.
+Install the gems with `bundle install`, or only the ones needed to run the client with `bundle config set --local without test && bundle install`.
 
 ## Terminal
 
@@ -65,13 +50,7 @@ See [Modifier combinations](USER_GUIDE.md#available-key-names) in the User Guide
 
 ## Contributing
 
-PRs are squash-merged, and the PR title becomes the commit title, so title
-each PR as a [conventional commit](https://www.conventionalcommits.org/):
-`fix: keep the room title on a LOOK`, `feat(targets): show health`. CI's
-`pr-title` check enforces it. Releases are automated: Release Please keeps a
-release PR open with the next version and its CHANGELOG entry (`feat` for a
-minor version, `fix` for a patch, `!` for a breaking change). Merging that PR
-tags and publishes the release.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, the checks CI runs, pull request titles and how releases are made.
 
 ## License
 
