@@ -152,6 +152,14 @@ RSpec.describe TargetTracker do
       expect(sent.last).to all(include(current: false, command: nil))
     end
 
+    it 'says nothing of engagement for a GemStone state, which has health' do
+      room(%w[1 stalker stalker])
+      status('1', :hostile, health: 240)
+      tracker.settle
+
+      expect(sent.last).to contain_exactly(include(name: 'stalker', engaged: nil))
+    end
+
     it 'leaves out a creature whose state has not come' do
       room(%w[1 rat rat])
       tracker.settle

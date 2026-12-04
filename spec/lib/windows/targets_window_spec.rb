@@ -124,6 +124,16 @@ RSpec.describe TargetsWindow do
 
       expect(window.rows.map(&:rstrip).first(3)).to eq ['[eng] moradu', 'rat', '[stu] wolf']
     end
+
+    # The real GemStone hunt up to its first dropdown, when the targets are
+    # the room's hostiles: GemStone doesn't say who is engaged
+    it 'marks no GemStone creature engaged' do
+      hunt = fixture('targets', 'gs_kill')
+      receive_from_server(*hunt.take_while { |line| !line.include?('dDBTarget') })
+
+      expect(window.rows.map(&:rstrip).reject(&:empty?)).to include('sleek black kiramon stalker')
+      expect(window.rows.join).not_to include('[eng]')
+    end
   end
 
   context "with layout='inline'" do

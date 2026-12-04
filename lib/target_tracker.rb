@@ -46,7 +46,8 @@
 #
 # +command+ is what a click on the target sends (+target #id+), and
 # +engaged+ whether a DragonRealms creature is engaged with the character
-# (nil in GemStone, which doesn't say).
+# (nil in GemStone, which doesn't say, even for the room's hostiles before
+# its first dropdown).
 #
 # The live targets come first, in the game's order, then the dead
 # creatures of the room, in the room's order. As Lich's GameObj.targets,
@@ -225,7 +226,7 @@ class TargetTracker
       next if flags ? !flags.include?(:hostile) : creature[:exist]
 
       name = creature[:exist] ? creature[:name] : creature[:name].sub(ARTICLE, '')
-      target(id, name, creature[:noun]).merge(command: nil, current: false, engaged: engaged?(flags))
+      target(id, name, creature[:noun]).merge(command: nil, current: false, engaged: engaged?(id))
     end
     list.partition { |t| !t[:flags].include?(:dead) }.flatten
   end
@@ -244,10 +245,20 @@ class TargetTracker
     @room.map { |creature| [creature, creature[:exist] || by_order[creature]] }
   end
 
-  # @param flags [Array<Symbol>, nil] a hostile creature's flags
-  # @return [Boolean, nil] whether it is engaged; nil when its state isn't known
-  def engaged?(flags)
-    flags && !flags.include?(:disengaged) && !flags.include?(:dead)
+  # Whether a hostile creature is engaged with the character. Only
+  # DragonRealms says, by leaving +disengaged+ out; GemStone, which never
+  # sends +disengaged+, sends a creature's health instead, so a state with
+  # health tells nothing of it (the room's hostiles before GemStone's first
+  # dropdown).
+  #
+  # @param id [String, nil] the creature's id
+  # @return [Boolean, nil] whether it is engaged; nil when its state isn't
+  #   known or doesn't say
+  def engaged?(id)
+    status = id && @status[id]
+    return nil if status.nil? || status[:health]
+
+    !status[:flags].include?(:disengaged) && !status[:flags].include?(:dead)
   end
 
   # @param id [String, nil] nil for a creature without an id
