@@ -147,6 +147,49 @@ RSpec.describe 'Creature feed' do
         end
       end
 
+      # After a move that names no objects (spec/fixtures/room_pipeline/
+      # dr_move_without_exits), someone's speech says "You also see", then
+      # a LOOK in DR's shape with descriptions off
+      it "doesn't take speech for the room's objects line" do
+        events = collect(:room_creatures)
+        room = '[Dark Woodlands, Rugged Trail] (2280068)'
+        receive_from_server(*fixture('room_pipeline', 'dr_move_without_exits'))
+
+        receive_from_server('Someone says, "Careful.  You also see them?"', '<prompt time="2">&gt;</prompt>',
+                            %(<resource picture="0"/><style id="roomName" />#{room}),
+                            '<style id=""/>  You also see <pushBold/>a jeol moradu<popBold/>.',
+                            'Obvious paths: <d>north</d>, <d>down</d>.', '<prompt time="3">&gt;</prompt>')
+
+        expect(events.last[:creatures].map { |c| c[:name] }).to eq ['a jeol moradu']
+      end
+
+      # A Lich script's command echo between the roomName and the
+      # description line that holds the objects, as in a real DR log
+      # ("[taskmaster]>give my outfit to ...")
+      it "finds the objects after the description past a script's echo" do
+        events = collect(:room_creatures)
+        room = '[Andreshlew, Dock Walk] (2280068)'
+
+        receive_from_server("<nav rm='2280068'/>", %(<resource picture="0"/><style id="roomName" />#{room}),
+                            '[taskmaster]>give my outfit to clerk',
+                            %(<style id=""/><preset id='roomDesc'>Crowds file off the docks.</preset>  You also see ) +
+                              '<pushBold/>a dock rat<popBold/>.',
+                            'Obvious paths: <d>north</d>.', '<prompt time="3">&gt;</prompt>')
+
+        expect(events.last[:creatures].map { |c| c[:name] }).to eq ['a dock rat']
+      end
+
+      it "doesn't take a line after the room view's exits for its objects line" do
+        events = collect(:room_creatures)
+        room = '[Andreshlew, Dock Walk] (2280068)'
+
+        receive_from_server("<nav rm='2280068'/>", %(<resource picture="0"/><style id="roomName" />#{room}),
+                            'Obvious paths: <d>north</d>.',
+                            'Someone says, "Look.  You also see <pushBold/>a ghost<popBold/>?"', '<prompt time="3">&gt;</prompt>')
+
+        expect(events.map { |e| e[:creatures] }).to all(be_empty)
+      end
+
       it 'names every creature after a list cut short, its objects following the description' do
         events = collect(:room_creatures)
         lines = fixture('room_pipeline', 'dr_cut_short_objs').map do |line|

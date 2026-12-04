@@ -51,6 +51,13 @@ class RoomAssembler
   # The inline line that ends a view: "Obvious paths:" or "Obvious exits:".
   EXITS_LINE = /^Obvious (?:paths|exits):/
 
+  # The room's objects line, as it starts a line.
+  OBJECTS_LINE = /\A\s*You also see\b/
+
+  # The room's objects line in a room view, which may follow the
+  # description on its line.
+  OBJECTS_IN_VIEW = /(?:\A|\s)You also see\b/
+
   # A title suffix that is the game's room id (DR's showroomid, GemStone's
   # ShowRoomID; GemStone's death room's is negative): +" (230008)"+.
   ROOM_ID_SUFFIX = /\A \((?<id>-?\d+)\)\z/
@@ -166,6 +173,9 @@ class RoomAssembler
     # #room_creatures): until one does, the room's inline objects line
     # names the room's creatures
     @creatures_listed = false
+    # Whether a room view's roomName was read and its objects line hasn't
+    # come yet, before its exits line or a prompt (see #process_room_data)
+    @room_view_open = false
   end
 
   # The game sent a creature's state (see TagHandlers#handle_creature_status):
@@ -224,6 +234,7 @@ class RoomAssembler
   # @return [void]
   def prompt_seen
     @next_burst = {}
+    @room_view_open = false
   end
 
   # A server line has been parsed and its text handed off: if a prompt was
@@ -365,12 +376,17 @@ class RoomAssembler
     return read_remote_text(text) if @remote_view || remote_title?(text)
 
     # The room's own objects line names its creatures when no whole room
-    # objs list did (none came, or the game cut it short). It may follow
-    # the description on its line (room descriptions on, without a room
-    # window to split them off)
-    if !@creatures_listed && (objects_at = text.index(/(?:\A|\s)You also see\b/))
-      room_creatures(text, marks.select { |mark| mark[:start] >= objects_at }, inline: true)
+    # objs list did (none came, or the game cut it short). In a room view
+    # (after its roomName, before its exits line) it may follow the
+    # description on its line (room descriptions on, without a room window
+    # to split them off); anywhere else only a line that starts with it is
+    # one, so speech that says "You also see" isn't
+    objects_line = @room_view_open ? OBJECTS_IN_VIEW : OBJECTS_LINE
+    if (objects_at = text.index(objects_line))
+      @room_view_open = false
+      room_creatures(text, marks.select { |mark| mark[:start] >= objects_at }, inline: true) unless @creatures_listed
     end
+    @room_view_open = false if text.match?(EXITS_LINE)
     update_compass(RoomPart.from_chunk(text, marks)) if text.match?(EXITS_LINE)
     room_data_captured = take_captured_text(text, marks)
     look_room(text)
@@ -768,6 +784,7 @@ class RoomAssembler
     captured = false
     case @capture_mode
     when :title
+      @room_view_open = true
       room_title = RoomTitle.parse(text)
       @state.room_title = room_title.plain if room_title
       @view_room_name = room_title.name if room_title
