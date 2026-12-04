@@ -37,7 +37,22 @@ See the **[User Guide](USER_GUIDE.md)** for full documentation including setting
 - Gems to run the client:
   - [curses](https://rubygems.org/gems/curses) (~> 1.4)
   - [rexml](https://rubygems.org/gems/rexml) (~> 3.4)
-Install the gems with `bundle install`, or only the ones needed to run the client with `bundle config set --local without test && bundle install`.
+- Gems for development (the `test` group):
+  - [rspec](https://rubygems.org/gems/rspec) (~> 3.13): the test suite; a run that prints anything to stderr fails (capture output a spec expects with `output(...).to_stderr`)
+  - [rubocop](https://rubygems.org/gems/rubocop) (1.92.1, pinned in the `Gemfile`): style checks
+  - [yard](https://rubygems.org/gems/yard) (~> 0.9): API documentation; CI fails on YARD warnings, on any undocumented object (private methods included), and on YARD tags that don't match the code (see below)
+
+Install all dependencies with `bundle install`, or only the ones needed to run the client with `bundle config set --local without test && bundle install`.
+
+To run the YARD checks CI runs:
+
+```bash
+bundle exec yard doc --private --fail-on-warning --no-save --no-stats --output-dir /tmp/yard
+bundle exec yard stats --private --list-undoc --no-save  # must not list "Undocumented Objects:"
+bundle exec ruby script/check_yard_tags.rb
+```
+
+`script/check_yard_tags.rb` checks every method in the files listed in `.yardopts`: a typed `@param` for each parameter and none for a parameter it doesn't have, a `@return`, a `@yield` or `@yieldparam` if it yields, and a `@raise` if it raises. It prints each gap as `file:line Path: gap` and exits 1 if there is any. Pass file names to check only those files, or `--self-test` to check the checker.
 
 ## Terminal
 
@@ -50,7 +65,10 @@ See [Modifier combinations](USER_GUIDE.md#available-key-names) in the User Guide
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, the checks CI runs, pull request titles and how releases are made.
+The [Elanthia Online contributing guide](https://github.com/elanthia-online/.github/blob/main/CONTRIBUTING.md) covers forks and pull requests, branch protection, the checks to run before pushing, the shared RuboCop rules and gem versions. In addition, for ProfanityFE:
+
+- **Pull request titles:** PRs are squash-merged, so the title becomes the commit title and must be a [conventional commit](https://www.conventionalcommits.org/): `type(scope)?!?: description`, with type one of `feat`, `fix`, `perf`, `refactor`, `docs`, `style`, `test`, `build`, `ci`, `chore` or `revert`, an optional lowercase scope, and `!` for a breaking change. CI's `pr-title` job (part of `ci-gate`) checks it; re-run that job after editing a title.
+- **Releases:** [Release Please](https://github.com/googleapis/release-please) keeps a release PR open on `main` with the next version and its [CHANGELOG](CHANGELOG.md) entry, built from the titles merged since the last release. `feat` raises the minor version, `!` the major, and `fix`, `perf`, `refactor`, `docs` and `revert` the patch; `build`, `ci`, `chore`, `style` and `test` alone don't start a release. Merging the release PR bumps `lib/version.rb` and the User Guide's version line, tags `vX.Y.Z` on the merge commit and publishes the GitHub release. Release tags never move.
 
 ## License
 

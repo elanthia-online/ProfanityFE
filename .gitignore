@@ -30,6 +30,7 @@ doc/
 *.md
 !README.md
 !USER_GUIDE.md
+!CHANGELOG.md
 
 # Temporary files
 /tmp/

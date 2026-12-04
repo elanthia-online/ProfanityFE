@@ -4,7 +4,9 @@
 # checks it). Merging that PR bumps lib/version.rb and USER_GUIDE.md, tags
 # vX.Y.Z on the merge commit and publishes the GitHub release.
 #
-# The token comes from the org's GitHub App, as in lich-5: a PR opened with
+# The token comes from the org's GitHub App, as in lich-5 (APP_ID and
+# APP_PRIVATE_KEY must be repository secrets here, or org secrets shared with
+# this repo, and the App must be installed on it): a PR opened with
 # the built-in token starts no workflows, so the release PR would never get
 # the ci-gate check main requires. Tags never move (the release tags
 # ruleset), so there is no floating major tag.
@@ -25,7 +27,7 @@ concurrency:
 
 jobs:
   release-please:
-    # Forks inherit this workflow but not the org App secrets.
+    # Forks inherit this workflow but not the App secrets.
     if: ${{ github.repository == 'elanthia-online/ProfanityFE' }}
     runs-on: ubuntu-latest
     steps:
