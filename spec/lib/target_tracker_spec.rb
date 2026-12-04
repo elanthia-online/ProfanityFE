@@ -204,10 +204,14 @@ RSpec.describe TargetTracker do
 
     def replay(dir, name)
       load_layout(room_window: false)
-      updates = []
-      @event_bus.on(:targets_update) { |data| updates << data[:targets].map { |t| [t[:name], t[:flags]] } }
+      @updates = []
+      @event_bus.on(:targets_update) { |data| @updates << data[:targets].map { |t| [t[:name], t[:flags]] } }
+      replay_more(dir, name)
+    end
+
+    def replay_more(dir, name)
       receive_from_server(*fixture(dir, name))
-      updates
+      @updates
     end
 
     # spec/fixtures/targets/dr_moves.xml (a 2026-11 log): a room without
@@ -217,6 +221,13 @@ RSpec.describe TargetTracker do
         [['decomposing Merelew', %i[hostile disengaged]]],
         [['Voidgazer death cultist', %i[hostile disengaged dead sleeping]]]
       ]
+    end
+
+    # A brief move (spec/fixtures/room_pipeline/dr_partial_components.xml)
+    # sends no room objs component: the last room's creatures are gone
+    it "lists none of the last room's creatures after a brief move" do
+      expect(replay('room_pipeline', 'dr_rich_creatures').last).not_to be_empty
+      expect(replay_more('room_pipeline', 'dr_partial_components').last).to eq []
     end
 
     it 'pairs the states with creatures without links, as Lich sends them when not the Saga client' do
