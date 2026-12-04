@@ -906,7 +906,7 @@ module TagHandlers
     attrs = XmlTokenizer.attrs(xml)
     return unless attrs['id'] == TargetTracker::DROPDOWN_ID
 
-    @targets.dropdown(content_text: attrs['content_text'], content_value: attrs['content_value'])
+    @targets.dropdown(content_value: attrs['content_value'])
   end
 
   # Handle <indicator id='IconXXX' visible='y|n'/> tag.

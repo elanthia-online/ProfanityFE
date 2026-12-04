@@ -128,8 +128,7 @@ class GameTextProcessor
                                  render_wanted: -> { !window_mgr.effects.empty? })
     # The creatures the character can fight (see TargetTracker), sent at
     # each prompt that changed them
-    @targets = TargetTracker.new(event_bus: event_bus, pending_render: @pending_render,
-                                 unescape: method(:unescape_entities))
+    @targets = TargetTracker.new(event_bus: event_bus, pending_render: @pending_render)
     # Whether a <dialogData> is open (see TagHandlers#handle_dialog_open)
     @dialog_open = false
     # Whether the line's <room> block is open (see TagHandlers#handle_room_open)

@@ -16,14 +16,20 @@
 # it). A dead creature leaves the list, but is still in the room, and is
 # still shown, as targetlist.lic shows it.
 #
+# The game sends the dropdown only when its list changes, so it still
+# names creatures that left the room, or that the character left behind,
+# until then (a target kept through a dozen room changes, in a real
+# GemStone log). An entry is a target only while the room's last list of
+# creatures names it, as Lich's GameObj.targets lists only creatures the
+# room names; and the current target only then.
+#
 # The tracker also keeps what the room tells of each creature: the flags
 # of its last <crtrStatus> (+hostile+, +dead+, +stunned+, +sitting+...) and
 # its health ({TagHandlers#handle_creature_status}), and the creatures of
 # the last room objs component ({RoomAssembler#room_creatures}), which give
 # a creature's noun and its whole name ("sleek black kiramon stalker",
 # where the dropdown says "kiramon stalker"; the name Lich's GameObj
-# gives it, which targetlist.lic showed). A creature the room doesn't name
-# (one hidden) keeps the dropdown's name.
+# gives it, which targetlist.lic showed).
 #
 # The pieces of a change come on more than one line (GemStone sends a
 # creature's state inside the room objs, the dropdown after it), so the
@@ -46,7 +52,8 @@
 #
 # @example
 #   tracker = TargetTracker.new(event_bus: bus, pending_render: render)
-#   tracker.dropdown(content_text: 'hive thrall', content_value: '#3329869')
+#   tracker.room_creatures(creatures: [{ text: 'a hive thrall', name: 'hive thrall', exist: '3329869', noun: 'thrall' }])
+#   tracker.dropdown(content_value: '#3329869')
 #   tracker.settle # emits :targets_update
 class TargetTracker
   # The id of the combat dialog's dropdown that holds the targets.
@@ -74,16 +81,14 @@ class TargetTracker
   #   follows
   # @param pending_render [PendingRender] asked for a screen update when the
   #   list changes, when +render_wanted+ says there is a window to show it in
-  # @param unescape [#call] decodes the XML entities of the dropdown's names
   # @param render_wanted [#call] tells whether a change shows on screen, i.e.
   #   whether the layout has a targets window. Defaults to always true. The
   #   +:targets_update+ event is emitted either way.
-  def initialize(event_bus:, pending_render:, unescape: nil, render_wanted: -> { true })
+  def initialize(event_bus:, pending_render:, render_wanted: -> { true })
     @event_bus = event_bus
     @pending_render = pending_render
-    @unescape = unescape || :itself.to_proc
     @render_wanted = render_wanted
-    # The dropdown's creatures, [id, name] in its order
+    # The ids of the dropdown's creatures, in its order
     @dropdown = []
     @current_id = nil
     # The last <crtrStatus> of each creature, by id
@@ -98,17 +103,16 @@ class TargetTracker
 
   # The game sent the combat dialog's target dropdown.
   #
-  # @param content_text [String, nil] the entries' names, comma-separated
-  # @param content_value [String, nil] the entries' values, comma-separated,
-  #   in the same order: +#id+ for a creature
+  # The entries' names (+content_text+) aren't read: a target is named as
+  # the room names it.
+  #
+  # @param content_value [String, nil] the entries' values, comma-separated:
+  #   +#id+ for a creature
   # @return [void]
-  def dropdown(content_text:, content_value:)
-    names = @unescape.call(content_text.to_s).split(',')
-    entries = content_value.to_s.split(',').each_with_index.map do |value, index|
-      [value.strip[CREATURE_VALUE, :id], names[index].to_s.strip]
-    end
-    @current_id = entries.first&.first
-    @dropdown = entries.select(&:first)
+  def dropdown(content_value:)
+    ids = content_value.to_s.split(',').map { |value| value.strip[CREATURE_VALUE, :id] }
+    @current_id = ids.first
+    @dropdown = ids.compact
   end
 
   # A creature's state (see TagHandlers#handle_creature_status).
@@ -134,7 +138,7 @@ class TargetTracker
     @room = creatures
     return if partial
 
-    kept = creatures.filter_map { |creature| creature[:exist] } + @dropdown.map(&:first)
+    kept = creatures.filter_map { |creature| creature[:exist] } + @dropdown
     @status = @status.slice(*kept)
   end
 
@@ -153,13 +157,13 @@ class TargetTracker
 
   private
 
-  # The list: the live targets of the dropdown, then the room's dead
-  # creatures, without appendages and animated objects.
+  # The list: the live targets of the dropdown the room names, then the
+  # room's dead creatures, without appendages and animated objects.
   #
   # @return [Array<Hash>]
   def targets
     room = @room.select { |creature| creature[:exist] }.to_h { |creature| [creature[:exist], creature] }
-    live = @dropdown.map { |id, name| target(id, room.dig(id, :name) || name, room.dig(id, :noun)) }
+    live = @dropdown.filter_map { |id| target(id, room[id][:name], room[id][:noun]) if room.key?(id) }
                     .reject { |t| t[:flags].include?(:dead) }
     shown = live.to_set { |t| t[:id] }
     dead = @room.filter_map do |creature|
