@@ -47,7 +47,7 @@ RSpec.describe 'Creature feed' do
 
         receive_from_server(*fixture('room_pipeline', 'dr_rich_creatures'))
 
-        creatures = events.find { |e| e[:type] == :room_creatures }[:creatures]
+        creatures = events.find { |e| e[:type] == :room_creatures && e[:creatures].any? }[:creatures]
         expect(creatures.first).to eq({ text: 'a jeol moradu', name: 'jeol moradu', exist: '195652828', noun: 'moradu' })
         expect(events).to include({ type: :creature_status, exist: '195652888',
                                     flags: %i[hostile disengaged dead sleeping prone], health: nil, maxhealth: nil })
@@ -58,9 +58,78 @@ RSpec.describe 'Creature feed' do
 
         receive_from_server(*fixture('room_pipeline', 'dr_old_creatures'))
 
-        creatures = events.first[:creatures]
+        creatures = events.find { |e| e[:creatures].any? }[:creatures]
         expect(creatures.length).to eq 6
         expect(creatures).to all(eq({ text: 'a jeol moradu', name: 'a jeol moradu', exist: nil, noun: nil }))
+      end
+
+      it 'names none for a new room, before its list comes' do
+        events = collect(:room_creatures)
+
+        receive_from_server(*fixture('room_pipeline', 'dr_rich_creatures'), *fixture('room_pipeline', 'dr_partial_components'))
+
+        expect(events.last).to eq({ type: :room_creatures, creatures: [], partial: false })
+      end
+
+      # The component names 5 ice archons, cut short; the room's inline
+      # objects line names all 16 bold creatures
+      it 'names every creature of the inline line after a list cut short' do
+        events = collect(:room_creatures)
+
+        receive_from_server(*fixture('room_pipeline', 'dr_cut_short_objs'))
+
+        lists = events.select { |e| e[:creatures].any? }
+        expect(lists.map { |e| [e[:creatures].length, e[:partial]] }).to eq [[5, true], [16, false]]
+      end
+
+      # DragonRealms sends the states on the exits line, after the inline
+      # line (as on a real move, spec/fixtures/targets/dr_moves.xml): the
+      # whole list comes before them, so a target list pairs them with it
+      it 'names them before the states on the exits line' do
+        events = collect(:room_creatures, :creature_status)
+        lines = fixture('room_pipeline', 'dr_cut_short_objs').map do |line|
+          line == 'Obvious paths: none.' ? '<crtrStatus exist="1" hostile="1"/>Obvious paths: none.' : line
+        end
+
+        receive_from_server(*lines)
+
+        whole = events.rindex { |e| e[:type] == :room_creatures && e[:creatures].length == 16 }
+        expect(whole).to be < events.index { |e| e[:type] == :creature_status }
+      end
+
+      # A move whose room objs the game cut short (from
+      # spec/fixtures/room_pipeline/dr_cut_short_objs.xml), its inline view
+      # not come yet, then a real Locate of another room
+      # (spec/fixtures/room_pipeline/dr_locate.xml), its objects on a line of
+      # their own (as with room descriptions off) and a creature put in them
+      it "names no creatures from another room's view" do
+        events = collect(:room_creatures)
+        arrival = fixture('room_pipeline', 'dr_cut_short_objs').take_while { |line| !line.start_with?('<resource') }
+        receive_from_server("<nav rm='2114260'/>", *arrival, '<prompt time="1">&gt;</prompt>')
+        before = events.length
+        locate = fixture('room_pipeline', 'dr_locate').flat_map do |line|
+          desc, objects = line.split(/(?=  You also see )/, 2)
+          next [line] unless objects
+
+          [desc, objects.sub('You also see ', 'You also see <pushBold/>a <a exist="9" noun="rat">rat</a><popBold/>, ')]
+        end
+
+        receive_from_server(*locate)
+
+        expect(events.drop(before)).to be_empty
+      end
+
+      it "sends no states from another room's view" do
+        events = collect(:creature_status)
+        receive_from_server(*fixture('room_pipeline', 'dr_rich_creatures'))
+        before = events.length
+        locate = fixture('room_pipeline', 'dr_locate').map do |line|
+          line.start_with?('Obvious paths:') ? %(<crtrStatus exist="9" hostile="1"/>#{line}) : line
+        end
+
+        receive_from_server(*locate, '<crtrStatus exist="10" hostile="1"/><prompt time="2">&gt;</prompt>')
+
+        expect(events.drop(before).map { |e| e[:exist] }).to eq ['10']
       end
 
       it 'names no creatures for an empty room objs component' do

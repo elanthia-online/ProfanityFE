@@ -873,7 +873,8 @@ module TagHandlers
   #   event_bus.emit(:creature_status, exist: '7', flags: [:hostile, :dead], health: 0, maxhealth: 300)
   #
   # +flags+ are the attributes set to 1, in the tag's order; +health+ and
-  # +maxhealth+ are nil when the tag has none (DragonRealms).
+  # +maxhealth+ are nil when the tag has none (DragonRealms). A state inside
+  # a view of another room (see RoomAssembler#remote_view?) isn't sent.
   #
   # @param xml [String] the tag
   # @param _text_buffer [String] the text collected so far on the line (unused)
@@ -883,6 +884,9 @@ module TagHandlers
     return unless (exist = attrs['exist'])
 
     @room.creature_status(exist, CREATURE_STATES.find { |state| attrs[state] == '1' }&.to_sym)
+    # A view of another room (DR's Locate) tells of creatures not here
+    return if @room.remote_view?
+
     flags = attrs.except('exist', 'health', 'maxhealth').filter_map { |name, value| name.to_sym if value == '1' }
     @event_bus.emit(:creature_status, exist: exist, flags: flags,
                                       health: attrs['health']&.to_i, maxhealth: attrs['maxhealth']&.to_i)

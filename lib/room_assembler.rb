@@ -162,6 +162,10 @@ class RoomAssembler
     @creature_states = {}
     # The ids the objects shown link to (see #emit)
     @shown_ids = []
+    # Whether a whole room objs list came since the last new room (see
+    # #room_creatures): until one does, the room's inline objects line
+    # names the room's creatures
+    @creatures_listed = false
   end
 
   # The game sent a creature's state (see TagHandlers#handle_creature_status):
@@ -265,6 +269,10 @@ class RoomAssembler
     # Drawn with the title, asking for no render of their own
     emit(:objects, EMPTY_PART, render: false)
     emit(:exits, EMPTY_PART, render: false)
+    # The last room's creatures are gone, with or without a room objs
+    # component to say so (DragonRealms' brief moves send none)
+    @creatures_listed = false
+    @event_bus.emit(:room_creatures, creatures: [], partial: false)
   end
 
   # Start capturing styled text for the room: +:title+ when a roomName
@@ -351,6 +359,9 @@ class RoomAssembler
 
     return read_remote_text(text) if @remote_view || remote_title?(text)
 
+    # The room's own objects line names its creatures when no whole room
+    # objs list did (none came, or the game cut it short)
+    room_creatures(text, marks, inline: true) if !@creatures_listed && text.match?(/^\s*You also see\b/)
     update_compass(RoomPart.from_chunk(text, marks)) if text.match?(EXITS_LINE)
     room_data_captured = take_captured_text(text, marks)
     look_room(text)
@@ -617,13 +628,20 @@ class RoomAssembler
   # (see RoomPart.creature_refs). An empty component names none. +partial+
   # is true for a list the game cut short (see
   # Games::Rules#room_list_cut_short?), which doesn't hold the whole room.
+  # Until a whole list comes, the room's own inline objects line ("You
+  # also see", never a remote view's) is announced too, as a whole list:
+  # DragonRealms' brief moves send no room objs component, and the line
+  # after a list cut short names every object. A new room (see #subtitle)
+  # announces none until its list comes.
   #
-  # @param text [String] the component's text
+  # @param text [String] the component's or the line's text
   # @param marks [Array<Hash>] the room marks for +text+
+  # @param inline [Boolean] whether +text+ is the inline objects line
   # @return [void]
-  def room_creatures(text, marks)
-    @event_bus.emit(:room_creatures, creatures: RoomPart.creature_refs(text, marks),
-                                     partial: @game_rules.room_list_cut_short?(text.strip) ? true : false)
+  def room_creatures(text, marks, inline: false)
+    partial = !inline && @game_rules.room_list_cut_short?(text.strip) ? true : false
+    @creatures_listed = !partial
+    @event_bus.emit(:room_creatures, creatures: RoomPart.creature_refs(text, marks), partial: partial)
   end
 
   # Whether the layout has a RoomWindow.
