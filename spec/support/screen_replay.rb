@@ -81,7 +81,7 @@ module ScreenReplay
         #{extra}
       </layout>
     XML
-    event_bus = EventBus.new
+    event_bus = @event_bus = EventBus.new
     @window_manager = WindowManager.new(shared_state: state)
     @window_manager.load_layout('replay')
     @window_manager.subscribe_to_events(event_bus)

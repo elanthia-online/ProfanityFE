@@ -51,6 +51,13 @@ class RoomAssembler
   # The inline line that ends a view: "Obvious paths:" or "Obvious exits:".
   EXITS_LINE = /^Obvious (?:paths|exits):/
 
+  # The room's objects line, as it starts a line.
+  OBJECTS_LINE = /\A\s*You also see\b/
+
+  # The room's objects line in a room view, which may follow the
+  # description on its line.
+  OBJECTS_IN_VIEW = /(?:\A|\s)You also see\b/
+
   # A title suffix that is the game's room id (DR's showroomid, GemStone's
   # ShowRoomID; GemStone's death room's is negative): +" (230008)"+.
   ROOM_ID_SUFFIX = /\A \((?<id>-?\d+)\)\z/
@@ -162,6 +169,13 @@ class RoomAssembler
     @creature_states = {}
     # The ids the objects shown link to (see #emit)
     @shown_ids = []
+    # Whether a whole room objs list came since the last new room (see
+    # #room_creatures): until one does, the room's inline objects line
+    # names the room's creatures
+    @creatures_listed = false
+    # Whether a room view's roomName was read and its objects line hasn't
+    # come yet, before its exits line or a prompt (see #process_room_data)
+    @room_view_open = false
   end
 
   # The game sent a creature's state (see TagHandlers#handle_creature_status):
@@ -193,9 +207,17 @@ class RoomAssembler
   # a LOOK, or DR's Locate, sends none. Its id is the one the roomName
   # shows with the game's room ids on (see #remote_title?).
   #
+  # A nav that names another room than the last one, or none (a room
+  # without an id), is a new room for the creatures (see #new_room_creatures),
+  # even when the subtitle doesn't change (two rooms of one name with DR's
+  # room ids off). GemStone also sends a nav again for the room the player
+  # is in, often with no room objs before the prompt, so that one changes
+  # nothing.
+  #
   # @param room_id [String, nil] the tag's +rm+ value; nil when it has none
   # @return [void]
   def nav(room_id)
+    new_room_creatures if room_id.nil? || room_id != @nav_room
     @nav_room = room_id
     @nav_seen = true
     @nav_in_burst = true
@@ -212,6 +234,7 @@ class RoomAssembler
   # @return [void]
   def prompt_seen
     @next_burst = {}
+    @room_view_open = false
   end
 
   # A server line has been parsed and its text handed off: if a prompt was
@@ -265,6 +288,7 @@ class RoomAssembler
     # Drawn with the title, asking for no render of their own
     emit(:objects, EMPTY_PART, render: false)
     emit(:exits, EMPTY_PART, render: false)
+    new_room_creatures
   end
 
   # Start capturing styled text for the room: +:title+ when a roomName
@@ -351,6 +375,18 @@ class RoomAssembler
 
     return read_remote_text(text) if @remote_view || remote_title?(text)
 
+    # The room's own objects line names its creatures when no whole room
+    # objs list did (none came, or the game cut it short). In a room view
+    # (after its roomName, before its exits line) it may follow the
+    # description on its line (room descriptions on, without a room window
+    # to split them off); anywhere else only a line that starts with it is
+    # one, so speech that says "You also see" isn't
+    objects_line = @room_view_open ? OBJECTS_IN_VIEW : OBJECTS_LINE
+    if (objects_at = text.index(objects_line))
+      @room_view_open = false
+      room_creatures(text, marks.select { |mark| mark[:start] >= objects_at }, inline: true) unless @creatures_listed
+    end
+    @room_view_open = false if text.match?(EXITS_LINE)
     update_compass(RoomPart.from_chunk(text, marks)) if text.match?(EXITS_LINE)
     room_data_captured = take_captured_text(text, marks)
     look_room(text)
@@ -439,6 +475,8 @@ class RoomAssembler
 
     # The compass follows the exits, with or without a RoomWindow
     update_compass(RoomPart.from_chunk(text, marks)) if stream == Streams::ROOM_EXITS
+    # And the room's creatures go to whoever lists them (a target list)
+    room_creatures(text, marks) if stream == Streams::ROOM_OBJS
 
     # Without a RoomWindow, only handle room players for the indicator
     unless room_window?
@@ -607,6 +645,43 @@ class RoomAssembler
     @pending_render.request_update
   end
 
+  # A new room (see #nav and #subtitle): the last room's creatures are
+  # gone, with or without a room objs component to say so (DragonRealms'
+  # brief moves send none), and the room's inline objects line names them
+  # until a whole room objs list comes.
+  #
+  #   event_bus.emit(:room_creatures, creatures: [], partial: false)
+  #
+  # @return [void]
+  def new_room_creatures
+    @creatures_listed = false
+    @event_bus.emit(:room_creatures, creatures: [], partial: false)
+  end
+
+  # Announce the creatures a room objs component names, with or without a
+  # RoomWindow:
+  #
+  #   event_bus.emit(:room_creatures, creatures: [{ text:, name:, exist:, noun: }], partial: false)
+  #
+  # (see RoomPart.creature_refs). An empty component names none. +partial+
+  # is true for a list the game cut short (see
+  # Games::Rules#room_list_cut_short?), which doesn't hold the whole room.
+  # Until a whole list comes, the room's own inline objects line ("You
+  # also see", never a remote view's) is announced too, as a whole list:
+  # DragonRealms' brief moves send no room objs component, and the line
+  # after a list cut short names every object. A new room (see
+  # #new_room_creatures) announces none until its list comes.
+  #
+  # @param text [String] the component's or the line's text
+  # @param marks [Array<Hash>] the room marks for +text+
+  # @param inline [Boolean] whether +text+ is the inline objects line
+  # @return [void]
+  def room_creatures(text, marks, inline: false)
+    partial = !inline && @game_rules.room_list_cut_short?(text.strip) ? true : false
+    @creatures_listed = !partial
+    @event_bus.emit(:room_creatures, creatures: RoomPart.creature_refs(text, marks), partial: partial)
+  end
+
   # Whether the layout has a RoomWindow.
   #
   # @return [Boolean]
@@ -709,6 +784,7 @@ class RoomAssembler
     captured = false
     case @capture_mode
     when :title
+      @room_view_open = true
       room_title = RoomTitle.parse(text)
       @state.room_title = room_title.plain if room_title
       @view_room_name = room_title.name if room_title
