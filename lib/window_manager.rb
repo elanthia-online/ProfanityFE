@@ -60,6 +60,8 @@ class WindowManager
     @countdown = {}
     @effects = {}
     @last_effects = {}
+    @targets = {}
+    @last_targets = []
     @room = {}
     @command_window = nil
     @command_window_layout = nil
@@ -113,6 +115,24 @@ class WindowManager
   #
   # @return [Hash{Symbol => Array<Hash>}] the live hash (not a copy), by category
   attr_reader :last_effects
+
+  # Returns the live targets handler hash. {EventBridge} hands every
+  # +:targets_update+ event to each window in it.
+  #
+  # @return [Hash<String, TargetsWindow>] the targets handler hash (not a
+  #   copy), keyed by the +value+ of the layout element (default "targets")
+  # @note Returns the live hash, not a copy. Mutations affect targets display.
+  attr_reader :targets
+
+  # The target list last sent, kept so that a targets window built after
+  # the game sent it (by +.layout+, or by a {#resize} that makes room for
+  # it) starts with it instead of empty until the list changes again.
+  # {EventBridge} records every +:targets_update+ here, and the +targets+
+  # builder seeds a window it builds from scratch. It belongs to the
+  # session, not to a layout, so {#reset_registries} leaves it alone.
+  #
+  # @return [Array<Hash>] the targets (see TargetTracker)
+  attr_accessor :last_targets
 
   # Returns the live room handler hash.
   #
@@ -199,10 +219,10 @@ class WindowManager
     @layout_loader.current_window_switched
   end
 
-  # Point each handler hash (stream, indicator, progress, countdown, effects, room)
+  # Point each handler hash (stream, indicator, progress, countdown, effects, targets, room)
   # at a new, empty hash. The old hashes are left as they were, so the
   # layout loader can still read the previous layout's windows from them.
-  # {#last_effects} is not reset: it is what a window of the new layout
+  # {#last_effects} and {#last_targets} are not reset: it is what a window of the new layout
   # is seeded from.
   #
   # @return [void]
@@ -213,6 +233,7 @@ class WindowManager
     @progress = {}
     @countdown = {}
     @effects = {}
+    @targets = {}
     @room = {}
   end
 
@@ -220,7 +241,7 @@ class WindowManager
   # during {#load_layout} (see {LayoutLoader#claim}).
   #
   # @param registry [Symbol] the handler hash the window was in
-  #   (+:stream+, +:indicator+, +:progress+, +:countdown+, +:effects+ or +:room+)
+  #   (+:stream+, +:indicator+, +:progress+, +:countdown+, +:effects+, +:targets+ or +:room+)
   # @param keys [String, Array<String>, nil] the keys the new window
   #   serves, in the order to try them
   # @param window_class [Class] the class the window must be

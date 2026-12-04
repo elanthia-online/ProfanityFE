@@ -426,8 +426,10 @@ class Application
       # Keep mouse capture when .select is still on
       @mouse_scroll.disable_click_events
     end
-    # The room window reads the setting from the shared state; draw it again
+    # The room and targets windows read the setting from the shared state
+    # when they draw: draw them again, so their links come or go now
     @window_mgr.room[Streams::ROOM]&.render
+    @window_mgr.targets.each_value(&:redraw)
     msg = if @shared_state.blue_links
             '* Links: ON (clickable links + drag-to-select; Shift+drag for native selection)'
           elsif @selection_enabled

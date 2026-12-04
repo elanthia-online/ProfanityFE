@@ -66,6 +66,7 @@ RSpec.describe 'Dot-commands typed on the command line' do
       <layout>
         <window class='text' top='0' left='0' height='lines-10' width='120' value='main'/>
         <window class='tabbed' top='0' left='121' height='5' width='28' tabs='thoughts,logons'/>
+        <window class='targets' top='6' left='121' height='3' width='28'/>
         <window class='command' top='lines-1' left='0' height='1' width='cols'/>
       </layout>
     XML
@@ -208,6 +209,19 @@ RSpec.describe 'Dot-commands typed on the command line' do
       app.execute_command('.links')
       expect(app.shared_state.blue_links).to be false
       expect(shown.last).to eq '* Links: OFF (native terminal selection)'
+    end
+
+    it '.links makes the targets window clickable at once, and not again when off' do
+      targets = app.window_mgr.targets['targets']
+      targets.apply_targets([{ id: '7', name: 'rat', noun: 'rat', flags: [], health: nil, maxhealth: nil,
+                               current: false, command: 'target #7', engaged: nil }])
+      expect(targets.link_cmd_at(0, 0)).to be_nil
+
+      app.execute_command('.links')
+      expect(targets.link_cmd_at(0, 0)).to eq 'target #7'
+
+      app.execute_command('.links')
+      expect(targets.link_cmd_at(0, 0)).to be_nil
     end
 
     it '.select turns drag-to-select on' do

@@ -84,6 +84,15 @@ class EventBridge
       @wm.effects.each_value { |window| window.apply_effects(data[:category], data[:effects]) }
     end
 
+    # ---- Target events ----
+
+    # The latest list is also kept, so that a targets window built later
+    # (see {WindowManager#last_targets}) can be seeded.
+    event_bus.on(:targets_update) do |data|
+      @wm.last_targets = data[:targets]
+      @wm.targets.each_value { |window| window.apply_targets(data[:targets]) }
+    end
+
     # ---- Countdown events ----
 
     event_bus.on(:countdown_update) do |data|
