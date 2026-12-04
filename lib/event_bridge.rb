@@ -181,6 +181,10 @@ class EventBridge
       @wm.stream[Streams::PERC]&.stream_cleared
     end
 
+    event_bus.on(:clear_stream) do |data|
+      @wm.stream[data[:id]]&.clear_stream(data[:id])
+    end
+
     # ---- Special events ----
 
     event_bus.on(:launch_url) do |data|

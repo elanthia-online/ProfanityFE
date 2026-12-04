@@ -60,10 +60,11 @@ class StreamRouter
 
   # ---- Stream state, driven by the tag parser ----
 
-  # Switch to a stream opened by a <pushStream>, <component> or <compDef>.
+  # Switch to a stream opened by a <pushStream>, <component>, <compDef> or
+  # <stream>.
   #
   # Only a +<pushStream>+ is recorded as open, so a later pop can return
-  # to it. A component or compDef (including a self-closing
+  # to it. A component, compDef or stream element (including a self-closing
   # +<component id='...'/>+) only switches the current stream: nothing a pop
   # could later restore.
   #
@@ -76,12 +77,13 @@ class StreamRouter
     @combat_next_line = true if stream == Streams::COMBAT
   end
 
-  # Close the current stream (a popStream, </component> or </compDef>) and
-  # return to the innermost pushStream still open (main when none is).
+  # Close the current stream (a popStream, </component>, </compDef> or
+  # </stream>) and return to the innermost pushStream still open (main
+  # when none is).
   #
   # A +<popStream>+ first closes its pushStream on the stack (see
-  # {#pop_open_stream}); a component or compDef close leaves the stack
-  # alone. So after a nested push/pop the outer stream's remaining text
+  # {#pop_open_stream}); a component, compDef or stream element close
+  # leaves the stack alone. So after a nested push/pop the outer stream's remaining text
   # keeps going to the outer stream instead of spilling into main.
   #
   # @param pop [Boolean] whether the tag was a popStream

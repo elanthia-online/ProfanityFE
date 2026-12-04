@@ -348,6 +348,18 @@ module LineBuffered
     paint_content
   end
 
+  # Clear the visible buffer and its selection, then redraw the empty view.
+  #
+  # @return [void]
+  def clear_text
+    return unless shown_buffer
+
+    shown_buffer.clear
+    drop_selection
+    paint_content
+    update_scrollbar
+  end
+
   # Set the selection range and redraw the text area with it highlighted.
   #
   # @param start_id [Integer] starting line ID

@@ -2147,6 +2147,7 @@ on text and tabbed windows.
 | `exp` | Experience/skill data (wired to exp windows) |
 | `percWindow` | Active spells/effects (wired to perc windows) |
 | `moonWindow` | Moon data |
+| `Spells` | GemStone's list of the spells you know, sent at login (as `<stream id="Spells">` lines after a clear). Not shown without a window of its own |
 | `shopWindow` | Shop listings: SHOP WINDOW, and every SHOP after it (DragonRealms sends this stream as `ShopWindow`; either spelling works in a layout, and a tab named either way is named `shopWindow`) |
 | `loot` | GemStone loot results (what LOOT or a box search found, and where it went) |
 | `room` | Room component data (title, desc, objects, players, exits) |
@@ -2172,6 +2173,15 @@ on text and tabbed windows.
    `value` or `tabs`, a `<preset>` id and the `<duplicate-suppression>`
    `except` list. For a shop tab, add it to a tabbed window's tabs:
    `tabs='main,combat,assess,shopWindow'`.
+
+**Stream clears.** When the server clears a stream (`<clearStream>`) and sends
+its whole content again, as moonwatch.lic does for `moonWindow` every minute,
+or GemStone does for `Spells`, `bounty` and `inv`, the window that shows that
+stream alone is emptied first, so it shows only the newest copy. In a tabbed
+window only that stream's tab is emptied. A window whose `value` lists more
+than one stream keeps its scrollback. `main`, the room window and a stream
+that falls back to `main` are never cleared. The spell window (`percWindow`)
+has its own refresh, described above.
 
 ### Special Stream Processing
 

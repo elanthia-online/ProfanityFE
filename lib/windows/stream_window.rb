@@ -42,12 +42,24 @@ module StreamWindow
   # @return [void]
   def component_closed; end
 
-  # The game cleared a stream (+<clearStream id="percWindow"/>+) and sends
-  # its whole content again next. Default: nothing, so the lines already
-  # shown stay, as for any other stream.
+  # The game cleared the spell window's stream (+<clearStream
+  # id="percWindow"/>+) and sends its whole content again next. Default:
+  # nothing, so the lines already shown stay. Any other stream's clear goes
+  # to {#clear_stream}.
   #
   # @return [void]
   def stream_cleared; end
+
+  # The server cleared stream +id+ (+<clearStream id="..."/>+), one of the
+  # streams this window shows, and sends its whole content again next: a
+  # Lich script's panel (+moonWindow+ from moonwatch.lic, a target list)
+  # or one of the game's (+Spells+, +bounty+, +inv+). The spell window has
+  # its own hook ({#stream_cleared}). Default: nothing, so the lines
+  # already shown stay.
+  #
+  # @param _id [String] the stream cleared
+  # @return [void]
+  def clear_stream(_id); end
 
   # Check if the most recent non-empty line of the window's prompt buffer
   # (see {#prompt_buffer}) matches the given prompt text. Used to suppress

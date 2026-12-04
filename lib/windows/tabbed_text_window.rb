@@ -285,6 +285,27 @@ class TabbedTextWindow < BaseWindow
     add_string_to_tab(target_tab, text, colors, indent: indent)
   end
 
+  # Clear the named tab's text, scrollback and unread mark.
+  #
+  # @param name [String] the tab to clear
+  # @return [void]
+  def clear_tab(name)
+    return clear_text if name == @active_tab
+
+    @tab_buffers[name]&.clear
+    draw_tab_bar if @tab_activity.delete(name)
+  end
+
+  # Clear the tab of stream +id+ when the server clears that stream (see
+  # {StreamWindow#clear_stream}). Each tab shows one stream, so only that
+  # tab's text goes.
+  #
+  # @param id [String] the stream cleared
+  # @return [void]
+  def clear_stream(id)
+    clear_tab(id)
+  end
+
   # Prompts land in the "main" tab, whichever tab is shown.
   #
   # @return [LineBuffer, nil] nil when the window has no "main" tab
