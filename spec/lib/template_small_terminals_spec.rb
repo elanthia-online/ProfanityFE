@@ -232,6 +232,14 @@ RSpec.describe 'Shipped templates on small terminals' do
       expect(rect_of(wm.command_window)).to eq [49, 46, 1, 112]
       expect(rect_of(wm.progress['buff0'])).to eq [1, 160, 1, 30]
       expect(rect_of(wm.progress['spell29'])).to eq [47, 160, 1, 30]
+      expect(rect_of(wm.targets['targets'])).to eq [37, 0, 3, 44]
+      expect(wm.stream['combat']).to be_nil
+    end
+
+    it 'eleazzar_effect_window.xml at 50x190 has the native targets pane' do
+      load_template('eleazzar_effect_window', 50, 190)
+      expect(problems).to eq []
+      expect(rect_of(wm.targets['targets'])).to eq [37, 0, 3, 44]
     end
   end
 

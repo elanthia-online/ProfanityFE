@@ -6,15 +6,15 @@
   Author:  Eleazzar (original)
   ================================================================
 
-  A variant of eleazzar.xml for use with nerd fonts and the
-  targetlist.lic Lich script. Features a three-column layout with
-  dedicated panes for speech, room description, main game text,
-  targets, status vitals (with an ASCII body diagram), compass
-  rose, and hand inventory indicators. The right-side panel is
+  A variant of eleazzar.xml for use with nerd fonts. Features a
+  three-column layout with dedicated panes for speech, room
+  description, main game text, targets, status vitals (with an
+  ASCII body diagram), compass rose, and hand inventory indicators. The right-side panel is
   ProfanityFE's native effects window (class='effects'): it shows
   your spells, buffs, debuffs and cooldowns, plus a Custom section
   for Lich script timers, with live countdowns and no helper
-  script. Toggle its categories with .effects.
+  script. Toggle its categories with .effects. The targets pane is
+  the native targets window (class='targets'): no targetlist.lic.
 
   Highlights identify players by profession class (Empath, Cleric),
   NPC merchants, combat results, channel chat, and danger alerts.
@@ -26,7 +26,6 @@
       ProfanityFE in a window too small to fit everything, you
       will not see the spell effects on the right side. Make sure
       your window is large enough BEFORE you launch ProfanityFE.
-    - targetlist.lic (populates the combat/target pane)
 
   Color palette reference:
     Foreground                        Background
@@ -346,7 +345,7 @@
         :    |               |  | (scrollable, 4000 line buffer) |  |            |
         :    |               |  |                                |  |            |
        L-14  +==Targets======+  |                                |  |            |
-       L-13  | combat/target |  |                                |  |            |
+       L-13  | targets       |  |                                |  |            |
        L-12  | (3 rows)      |  |                                |  |            |
        L-10  +==Status=======+  |                                |  |            |
        L-9   | [compass] [body] [bars: stance/HP/SP/mana/stam]  |  |            |
@@ -361,7 +360,7 @@
 
        Left panel (cols 0-44):
          - Speech window: chat, announcements, lnet, thoughts, voln
-         - Targets window: combat stream from targetlist.lic (3 rows)
+         - Targets window: native targets list (class='targets', 3 rows)
          - Status area: compass rose (arrows), ASCII body diagram
            with wound indicators, progress bars for vitals
          - Hands: left and right hand contents
@@ -394,7 +393,7 @@
     <window class='indicator' top='0'        left='45'   height='1'       width='min(114, cols-45)' label='─Room────────────────────────────────────────────────────────────────────────────────────────────────────────────' />
     <!-- Main border -->
     <window class='indicator' top='11'       left='45'  height='1'        width='min(114, cols-45)' label='─Main────────────────────────────────────────────────────────────────────────────────────────────────────────────' />
-    <!-- Combat border -->
+    <!-- Targets border -->
     <window class='indicator' top='lines-14' left='0'   height='1'        width='44' label='─Targets───────────────────────────────────' />
     <!-- Status -->
     <window class='indicator' top='lines-10' left='0'   height='1'        width='44' label='─Status────────────────────────────────────' />
@@ -419,7 +418,7 @@
     <window class='text'      top='12'       left='45'  height='lines-14' width='min(114, cols-45)'                  value='main,familiar' buffer-size='4000'/>
     <window class='room'      top='1'        left='45'  height='10'       width='min(114, cols-45)'                  title-preset='roomName' creatures-preset='monsterbold'/>
     <window class='text'      top='1'        left='0'   height='lines-15' width='44'                   value='speech,announcements,lnet,thoughts,voln' buffer-size='2000' />
-    <window class='text'      top='lines-13' left='0'   height='3'        width='44'                   value='combat'       buffer-size='500'/>
+    <window class='targets'   top='lines-13' left='0'   height='3'        width='44'                   layout='inline'/>
 
     <!-- Vitals progress bars (right side of status area) -->
     <!-- Stance bar (magenta bg) -->
