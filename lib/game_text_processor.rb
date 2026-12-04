@@ -18,6 +18,7 @@ require_relative 'prompt_tracker'
 require_relative 'stream_router'
 require_relative 'coord_commands'
 require_relative 'effect_tracker'
+require_relative 'target_tracker'
 
 # Processes game server output in a dedicated thread: parses each line's
 # markup and hands its text to the collaborators that route and assemble it.
@@ -125,6 +126,9 @@ class GameTextProcessor
     @effects = EffectTracker.new(event_bus: event_bus, pending_render: @pending_render, clock: clock,
                                  unescape: method(:unescape_entities),
                                  render_wanted: -> { !window_mgr.effects.empty? })
+    # The creatures the character can fight (see TargetTracker), sent at
+    # each prompt that changed them
+    @targets = TargetTracker.new(event_bus: event_bus, pending_render: @pending_render)
     # Whether a <dialogData> is open (see TagHandlers#handle_dialog_open)
     @dialog_open = false
     # Whether the line's <room> block is open (see TagHandlers#handle_room_open)

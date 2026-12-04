@@ -27,6 +27,7 @@ require_relative 'effect_tracker'
 # - @prompts (a PromptTracker)
 # - @coord_commands (a CoordCommands: the game's commands for coord links)
 # - @effects (an EffectTracker: the effects of the open <dialogData> block)
+# - @targets (a TargetTracker: the creatures the character can fight)
 # - @dialog_open (false until a <dialogData> opens: whether a block is open)
 # - @room_block (false until a <room> opens: whether the line's <room>
 #   block is open; reset at the end of every line)
@@ -95,6 +96,7 @@ module TagHandlers
     'exits'        => :handle_room_part_open,
     'extra'        => :handle_room_part_open,
     'crtrStatus'   => :handle_creature_status,
+    'dropDownBox'  => :handle_drop_down_box,
   }.freeze
 
   # The creature states a <crtrStatus> tag can set that the room window
@@ -157,6 +159,7 @@ module TagHandlers
       @marks.prompt
       @room.prompt_seen
       finalize_dialog_at_prompt
+      @targets.settle
       @spell_refresh = false
     end
 
@@ -890,6 +893,20 @@ module TagHandlers
     flags = attrs.except('exist', 'health', 'maxhealth').filter_map { |name, value| name.to_sym if value == '1' }
     @event_bus.emit(:creature_status, exist: exist, flags: flags,
                                       health: attrs['health']&.to_i, maxhealth: attrs['maxhealth']&.to_i)
+  end
+
+  # Handle <dropDownBox id='dDBTarget' .../>, GemStone's target list, which
+  # the combat dialog sends whenever the list changes (see TargetTracker).
+  # Any other dropdown is a control with nothing to show.
+  #
+  # @param xml [String] the tag
+  # @param _text_buffer [String] the text collected so far on the line (unused)
+  # @return [void]
+  def handle_drop_down_box(xml, _text_buffer)
+    attrs = XmlTokenizer.attrs(xml)
+    return unless attrs['id'] == TargetTracker::DROPDOWN_ID
+
+    @targets.dropdown(content_value: attrs['content_value'])
   end
 
   # Handle <indicator id='IconXXX' visible='y|n'/> tag.
