@@ -66,10 +66,37 @@ jobs:
       - name: YARD tags match the code
         run: bundle exec ruby script/check_yard_tags.rb
 
+  # Squash merges use the PR title as the commit title, and Release Please
+  # builds the next version and the CHANGELOG from those titles (see
+  # release-please.yml), so a PR title must be a conventional commit. The
+  # title is read from the API, not the event, so re-running this job
+  # after editing the title checks the new one. On a push the step is
+  # skipped and the job passes.
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Conventional commit title
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          title=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .title)
+          printf 'PR title: %s\n' "$title"
+          types='feat|fix|perf|refactor|docs|style|test|build|ci|chore|revert'
+          if ! grep -qE "^($types)(\([a-z0-9][a-z0-9._/-]*\))?!?: [^ ]" <<<"$title"; then
+            echo "::error::Title the PR as a conventional commit, e.g. 'fix: keep the room title on a LOOK' or 'feat(targets): show health'. Types: ${types//|/, }. Then re-run this job."
+            exit 1
+          fi
+
   ci-gate:
     name: ci-gate
     if: always()
-    needs: [ruby, yard]
+    needs: [ruby, yard, pr-title]
     runs-on: ubuntu-latest
     steps:
       - name: Require every job to pass

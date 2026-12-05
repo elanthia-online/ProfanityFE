@@ -1,0 +1,46 @@
+# Release Please: keeps a release PR open on main with the next version and
+# its CHANGELOG entry, built from the conventional commit titles merged since
+# the last release (squash merges use the PR title; ci.yml's pr-title job
+# checks it). Merging that PR bumps lib/version.rb and USER_GUIDE.md, tags
+# vX.Y.Z on the merge commit and publishes the GitHub release.
+#
+# The token comes from the org's GitHub App, as in lich-5 (APP_ID and
+# APP_PRIVATE_KEY must be repository secrets here, or org secrets shared with
+# this repo, and the App must be installed on it): a PR opened with
+# the built-in token starts no workflows, so the release PR would never get
+# the ci-gate check main requires. Tags never move (the release tags
+# ruleset), so there is no floating major tag.
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One run at a time, in push order, so two merges in a row can't race on
+# the release PR or the tag.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    # Forks inherit this workflow but not the App secrets.
+    if: ${{ github.repository == 'elanthia-online/ProfanityFE' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

@@ -63,6 +63,13 @@ Run with `TERM=xterm-256color`, or `tmux-256color` from a current ncurses termin
 
 See [Modifier combinations](USER_GUIDE.md#available-key-names) in the User Guide.
 
+## Contributing
+
+The [Elanthia Online contributing guide](https://github.com/elanthia-online/.github/blob/main/CONTRIBUTING.md) covers forks and pull requests, branch protection, the checks to run before pushing, the shared RuboCop rules and gem versions. In addition, for ProfanityFE:
+
+- **Pull request titles:** PRs are squash-merged, so the title becomes the commit title and must be a [conventional commit](https://www.conventionalcommits.org/): `type(scope)?!?: description`, with type one of `feat`, `fix`, `perf`, `refactor`, `docs`, `style`, `test`, `build`, `ci`, `chore` or `revert`, an optional lowercase scope, and `!` for a breaking change. CI's `pr-title` job (part of `ci-gate`) checks it; re-run that job after editing a title.
+- **Releases:** [Release Please](https://github.com/googleapis/release-please) keeps a release PR open on `main` with the next version and its [CHANGELOG](CHANGELOG.md) entry, built from the titles merged since the last release. `feat` raises the minor version, `!` the major, and `fix`, `perf`, `refactor`, `docs` and `revert` the patch; `build`, `ci`, `chore`, `style` and `test` alone don't start a release. Merging the release PR bumps `lib/version.rb` and the User Guide's version line, tags `vX.Y.Z` on the merge commit and publishes the GitHub release. Release tags never move.
+
 ## License
 
 Licensed under the GNU General Public License v2.0. See [profanity.rb](profanity.rb) header for details.
