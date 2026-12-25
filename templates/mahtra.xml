@@ -90,6 +90,7 @@
   <!-- Editing -->
   <key id='backspace' action='cursor_backspace'/>
   <key id='ctrl+h'    action='cursor_backspace'/>
+  <key id='ctrl+?'    action='cursor_backspace'/>
   <key id='ctrl+w'    action='cursor_backspace_word'/>
   <key id='ctrl+u'    action='cursor_kill_line'/>
   <key id='delete'    action='cursor_delete'/>
