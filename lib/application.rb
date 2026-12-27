@@ -723,9 +723,15 @@ class Application
   # and is echoed in the "main" tab, with the game's reply. That includes
   # a +.+ line that is not a dot-command (a Lich script, sent as +;+).
   #
+  # A prompt main is still owed (the game sent the same prompt again; see
+  # {SharedState#update_prompt}) is dropped when the echo lands in main,
+  # which stands in for it. An echo in another tab leaves it owed, so main
+  # still gets it before the next line of game text.
+  #
   # @param cmd [String] the command line
   # @return [Boolean] whether there was a main window to echo it in
   def echo_command(cmd)
+    @shared_state.need_prompt = false unless echo_outside_main?(cmd)
     return false unless (window = @window_mgr.stream[MAIN_STREAM])
 
     stream = dot_command_match(cmd) ? nil : MAIN_STREAM
@@ -748,15 +754,9 @@ class Application
   # to the history and run it (see {#execute_command}). Bound to the
   # +send_command+ key action and run by a macro's +\r+.
   #
-  # A prompt main is still owed (the game sent the same prompt again; see
-  # {SharedState#update_prompt}) is dropped when the echo lands in main,
-  # which stands in for it. An echo in another tab leaves it owed, so main
-  # still gets it before the next line of game text.
-  #
   # @return [void]
   def send_command
     cmd = @cmd_buffer.clear_and_get
-    @shared_state.need_prompt = false unless echo_outside_main?(cmd)
     echo_command(cmd)
     @cmd_buffer.flush_screen
     @cmd_buffer.add_to_history(cmd)

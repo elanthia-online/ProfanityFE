@@ -275,6 +275,62 @@ RSpec.describe 'The echo of a typed command' do
 
         expect(tab('main')).to eq ['>', 'You see a goblin.', '>look', 'A goblin arrives.']
       end
+
+      # The history keys (send_last_command, send_second_last_command)
+      # resend through Application#send_history_command.
+      it 'lets a game command resent from the history stand in for the owed prompt' do
+        enter('look')
+        game('[Town Square]', prompt)
+        owe_main_a_prompt
+
+        app.send(:send_history_command, 1)
+        game('[Town Square]')
+
+        expect(tab('main').last(3)).to eq ['You see a goblin.', '>look', '[Town Square]']
+      end
+
+      it 'lets the second-last command resent from the history stand in for the owed prompt' do
+        enter('look')
+        enter('.links')
+        game('[Town Square]', prompt)
+        owe_main_a_prompt
+
+        app.send(:send_history_command, 2)
+        game('[Town Square]')
+
+        expect(tab('main').last(3)).to eq ['You see a goblin.', '>look', '[Town Square]']
+      end
+
+      it 'keeps the owed prompt for main across a dot-command resent in another tab' do
+        enter('.links')
+        owe_main_a_prompt
+        main.switch_tab('combat')
+
+        app.send(:send_history_command, 1)
+        game('A goblin arrives.')
+
+        expect(tab('main').last(4)).to eq ['>', 'You see a goblin.', '>', 'A goblin arrives.']
+      end
+
+      it 'lets a dot-command resent with main shown stand in for the owed prompt' do
+        enter('.links')
+        owe_main_a_prompt
+
+        app.send(:send_history_command, 1)
+        game('A goblin arrives.')
+
+        expect(tab('main').last(4)).to eq ['You see a goblin.', '>.links', '* Links: OFF (native terminal selection)',
+                                           'A goblin arrives.']
+      end
+
+      it 'keeps the owed prompt when the history has nothing to resend' do
+        owe_main_a_prompt
+
+        app.send(:send_history_command, 1)
+        game('A goblin arrives.')
+
+        expect(tab('main')).to eq ['>', 'You see a goblin.', '>', 'A goblin arrives.']
+      end
     end
 
     context 'with a plain text main window' do
