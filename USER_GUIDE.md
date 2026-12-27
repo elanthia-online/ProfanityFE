@@ -1742,6 +1742,11 @@ of the line, so Lich scripts whose names start with a dot-command name still
 reach Lich: `.arrows` is sent as `;arrows` and `.tabulate` as `;tabulate`,
 while `.arrow` and `.tab 2` are handled locally.
 
+When the main window is tabbed and another tab is shown, a dot-command is
+echoed in the shown tab, next to its reply, so you see both where you typed
+them. Commands sent to the game, including `.` lines forwarded to Lich, are
+echoed in the `main` tab, where the game's reply goes.
+
 ### .quit
 
 Exit ProfanityFE immediately.

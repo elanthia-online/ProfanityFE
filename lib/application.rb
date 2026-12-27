@@ -247,11 +247,9 @@ class Application
   # @param cmd [String] the command text to execute
   # @return [void]
   def execute_command(cmd)
-    DOT_COMMANDS.each do |command|
-      next unless (args = command.match(cmd))
+    command, args = dot_command_match(cmd)
+    return instance_exec(*args, &command.handler) if command
 
-      return instance_exec(*args, &command.handler)
-    end
     @connection.send_line(cmd.sub(/^\./, ';'))
   end
 
@@ -700,25 +698,58 @@ class Application
 
   # ---- Command sending ----
 
-  # Send the command line: clear it, echo it after the prompt in the main
-  # window, add it to the history and run it (see {#execute_command}).
-  # Bound to the +send_command+ key action and run by a macro's +\r+.
+  # The first of {DOT_COMMANDS} that matches +cmd+ (see {DotCommand#match}),
+  # with the arguments for its handler.
+  #
+  # @param cmd [String] the command line as typed
+  # @return [Array(DotCommand, Array), nil] the command and its handler's
+  #   arguments, or nil when +cmd+ is not a dot-command (it goes to the
+  #   server)
+  def dot_command_match(cmd)
+    DOT_COMMANDS.each do |command|
+      args = command.match(cmd)
+      return [command, args] if args
+    end
+    nil
+  end
+
+  # Echo a command line after the prompt in the main window, if there is
+  # one (see {WindowManager#add_prompt}).
+  #
+  # A dot-command is echoed where its reply will be: {#write_to_client}
+  # writes with +add_string+, which a tabbed main window files in its shown
+  # tab, so the echo goes there too and the command and its reply sit
+  # together where the user is looking. Anything else goes to the server
+  # and is echoed in the "main" tab, with the game's reply. That includes
+  # a +.+ line that is not a dot-command (a Lich script, sent as +;+).
+  #
+  # @param cmd [String] the command line
+  # @return [Boolean] whether there was a main window to echo it in
+  def echo_command(cmd)
+    return false unless (window = @window_mgr.stream[MAIN_STREAM])
+
+    stream = dot_command_match(cmd) ? nil : MAIN_STREAM
+    @window_mgr.add_prompt(window, @shared_state.prompt_text, cmd, stream: stream)
+    true
+  end
+
+  # Send the command line: clear it, echo it (see {#echo_command}), add it
+  # to the history and run it (see {#execute_command}). Bound to the
+  # +send_command+ key action and run by a macro's +\r+.
   #
   # @return [void]
   def send_command
     cmd = @cmd_buffer.clear_and_get
     @shared_state.need_prompt = false
-    if (window = @window_mgr.stream[MAIN_STREAM])
-      @window_mgr.add_prompt(window, @shared_state.prompt_text, cmd)
-    end
+    echo_command(cmd)
     @cmd_buffer.flush_screen
     @cmd_buffer.add_to_history(cmd)
     execute_command(cmd)
   end
 
   # Resend a command from the history, echoing it first when there is a
-  # main window. Bound to the +send_last_command+ (1) and
-  # +send_second_last_command+ (2) key actions.
+  # main window (see {#echo_command}). Bound to the +send_last_command+ (1)
+  # and +send_second_last_command+ (2) key actions.
   #
   # Only lines that were sent are resent (see {CommandBuffer#recent_command}):
   # never an edit left in a recalled entry or a line saved by the down
@@ -727,13 +758,10 @@ class Application
   # @param index [Integer] 1 = the last command sent, 2 = the one before it
   # @return [void]
   def send_history_command(index)
-    if (cmd = @cmd_buffer.recent_command(index))
-      if (window = @window_mgr.stream[MAIN_STREAM])
-        @window_mgr.add_prompt(window, @shared_state.prompt_text, cmd)
-        @cmd_buffer.flush_screen
-      end
-      execute_command(cmd)
-    end
+    return unless (cmd = @cmd_buffer.recent_command(index))
+
+    @cmd_buffer.flush_screen if echo_command(cmd)
+    execute_command(cmd)
   end
 
   # ---- Initialization ----

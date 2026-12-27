@@ -145,15 +145,23 @@ class WindowManager
   # +duplicate_prompt?+ method ({StreamWindow#duplicate_prompt?}) if it has
   # one; a {SinkWindow} doesn't, and discards the prompt.
   #
+  # The prompt goes to the window's "main" tab by default. With +stream:
+  # nil+ it goes where the window's own text goes: a tabbed window's shown
+  # tab (see {TabbedTextWindow#route_string}). The duplicate check always
+  # looks at the window's prompt buffer ("main"), so pass +nil+ only with
+  # command text.
+  #
   # @param window [BaseWindow] the target stream window
   # @param prompt_text [String] the prompt string (e.g., "H>")
   # @param cmd [String] optional command text appended after the prompt
+  # @param stream [String, nil] the tab to file the prompt in
+  #   ({MAIN_STREAM}), or nil for the shown tab
   # @return [void]
-  def add_prompt(window, prompt_text, cmd = '')
+  def add_prompt(window, prompt_text, cmd = '', stream: MAIN_STREAM)
     return if cmd.empty? && window.respond_to?(:duplicate_prompt?) && window.duplicate_prompt?(prompt_text)
 
     prompt_colors = [{ start: 0, end: (prompt_text.length + cmd.length), fg: '555555' }]
-    window.route_string("#{prompt_text}#{cmd}", prompt_colors, MAIN_STREAM)
+    window.route_string("#{prompt_text}#{cmd}", prompt_colors, stream)
   end
 
   # Subscribe to events from the parser's EventBus.
