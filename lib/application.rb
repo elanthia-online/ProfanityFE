@@ -733,14 +733,30 @@ class Application
     true
   end
 
+  # Whether the echo of +cmd+ (see {#echo_command}) lands outside the
+  # "main" tab: a dot-command typed while a tabbed main window shows
+  # another tab.
+  #
+  # @param cmd [String] the command line
+  # @return [Boolean]
+  def echo_outside_main?(cmd)
+    window = @window_mgr.stream[MAIN_STREAM]
+    window.is_a?(TabbedTextWindow) && window.active_tab != MAIN_STREAM && !dot_command_match(cmd).nil?
+  end
+
   # Send the command line: clear it, echo it (see {#echo_command}), add it
   # to the history and run it (see {#execute_command}). Bound to the
   # +send_command+ key action and run by a macro's +\r+.
   #
+  # A prompt main is still owed (the game sent the same prompt again; see
+  # {SharedState#update_prompt}) is dropped when the echo lands in main,
+  # which stands in for it. An echo in another tab leaves it owed, so main
+  # still gets it before the next line of game text.
+  #
   # @return [void]
   def send_command
     cmd = @cmd_buffer.clear_and_get
-    @shared_state.need_prompt = false
+    @shared_state.need_prompt = false unless echo_outside_main?(cmd)
     echo_command(cmd)
     @cmd_buffer.flush_screen
     @cmd_buffer.add_to_history(cmd)

@@ -183,6 +183,115 @@ RSpec.describe 'The echo of a typed command' do
     end
   end
 
+  # The game's prompts through the real parser. When the game sends the
+  # same prompt again, main is owed it (SharedState#need_prompt) and gets
+  # it before the next line of game text. An echo in main stands in for
+  # that prompt; an echo in another tab must not take it away.
+  context 'with the game sending its prompts' do
+    let(:processor) do
+      bus = EventBus.new
+      app.window_mgr.subscribe_to_events(bus)
+      GameTextProcessor.new(window_mgr: app.window_mgr, shared_state: app.shared_state, cmd_buffer: app.cmd_buffer,
+                            xml_escapes: app.instance_variable_get(:@xml_escapes), event_bus: bus)
+        .tap { |parser| parser.instance_variable_get(:@prompts).server = StringIO.new }
+    end
+
+    # Lines from the game, through both steps of the parser.
+    def game(*lines)
+      lines.each do |raw|
+        line = processor.prepare_line(raw)
+        processor.process_line(line) if line
+      end
+    end
+
+    def prompt = '<prompt time="1790000000">&gt;</prompt>'
+
+    # A prompt, game text, then the same prompt again: main is owed it.
+    def owe_main_a_prompt = game(prompt, 'You see a goblin.', prompt)
+
+    context 'with a tabbed main window' do
+      before { load("<window class='tabbed' top='0' left='0' height='12' width='90' tabs='main,combat,assess'/>") }
+
+      it 'shows the owed prompt in main before the next game text when nothing is typed' do
+        owe_main_a_prompt
+        game('A goblin arrives.')
+
+        expect(tab('main')).to eq ['>', 'You see a goblin.', '>', 'A goblin arrives.']
+      end
+
+      it 'keeps the owed prompt for main across a dot-command echoed in another tab' do
+        owe_main_a_prompt
+        main.switch_tab('combat')
+
+        enter('.links')
+        game('A goblin arrives.')
+
+        expect(tab('main')).to eq ['>', 'You see a goblin.', '>', 'A goblin arrives.']
+        expect(tab('combat').first).to eq '>.links'
+      end
+
+      it 'keeps one owed prompt across several dot-commands echoed in another tab' do
+        owe_main_a_prompt
+        main.switch_tab('combat')
+
+        enter('.links')
+        enter('.arrow')
+        enter('.tab')
+        game('A goblin arrives.')
+
+        expect(tab('main')).to eq ['>', 'You see a goblin.', '>', 'A goblin arrives.']
+      end
+
+      it 'shows the owed prompt once .tab main has switched to main' do
+        owe_main_a_prompt
+        main.switch_tab('combat')
+
+        enter('.tab main')
+        game('A goblin arrives.')
+
+        expect(main.active_tab).to eq 'main'
+        expect(tab('main')).to eq ['>', 'You see a goblin.', '>', 'A goblin arrives.']
+      end
+
+      it 'lets a dot-command echoed in main stand in for the owed prompt' do
+        owe_main_a_prompt
+
+        enter('.links')
+        game('A goblin arrives.')
+
+        expect(tab('main')).to eq ['>', 'You see a goblin.', '>.links',
+                                   '* Links: ON (clickable links + drag-to-select; Shift+drag for native selection)',
+                                   'A goblin arrives.']
+      end
+
+      it 'lets a game command typed from another tab stand in for the owed prompt' do
+        owe_main_a_prompt
+        main.switch_tab('combat')
+
+        enter('look')
+        game('A goblin arrives.')
+
+        expect(tab('main')).to eq ['>', 'You see a goblin.', '>look', 'A goblin arrives.']
+      end
+    end
+
+    context 'with a plain text main window' do
+      before { load("<window class='text' top='0' left='0' height='12' width='90' value='main'/>") }
+
+      it 'lets a dot-command echo stand in for the owed prompt' do
+        owe_main_a_prompt
+
+        enter('.links')
+        game('A goblin arrives.')
+
+        expect(main.rows.map(&:rstrip).reject(&:empty?))
+          .to eq ['>', 'You see a goblin.', '>.links',
+                  '* Links: ON (clickable links + drag-to-select; Shift+drag for native selection)',
+                  'A goblin arrives.']
+      end
+    end
+  end
+
   context 'with main shown in its tabbed window' do
     before do
       load("<window class='tabbed' top='0' left='0' height='12' width='90' tabs='main,combat'/>")
