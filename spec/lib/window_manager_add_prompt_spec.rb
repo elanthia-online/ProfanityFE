@@ -81,6 +81,26 @@ RSpec.describe WindowManager, '#add_prompt' do
       expect(window.rows).to eq [' 1:main | 2:combat', 'H>', '', '']
     end
 
+    it 'files a prompt with a command in the main tab while another tab is shown' do
+      load("<window class='tabbed' top='0' left='0' height='4' width='31' tabs='main,combat'/>")
+      window.switch_tab('combat')
+
+      wm.add_prompt(window, 'H>', 'look')
+
+      expect(window.rows).to eq [' 1:main* | 2:combat', '', '', '']
+      expect(window.tabs['main'].first.first).to eq 'H>look'
+    end
+
+    it 'files a prompt with a command in the shown tab with stream: nil' do
+      load("<window class='tabbed' top='0' left='0' height='4' width='31' tabs='main,combat'/>")
+      window.switch_tab('combat')
+
+      wm.add_prompt(window, 'H>', '.links', stream: nil)
+
+      expect(window.rows).to eq [' 1:main | 2:combat', 'H>.links', '', '']
+      expect(window.tabs['main']).to be_empty
+    end
+
     it 'shows every prompt when the window has no main tab' do
       load("<window class='tabbed' top='0' left='0' height='4' width='31' tabs='combat'/>")
       combat = wm.stream['combat']
