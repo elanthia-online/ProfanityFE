@@ -191,9 +191,11 @@ RSpec.describe 'The echo of a typed command' do
     let(:processor) do
       bus = EventBus.new
       app.window_mgr.subscribe_to_events(bus)
-      GameTextProcessor.new(window_mgr: app.window_mgr, shared_state: app.shared_state, cmd_buffer: app.cmd_buffer,
-                            xml_escapes: app.instance_variable_get(:@xml_escapes), event_bus: bus)
-        .tap { |parser| parser.instance_variable_get(:@prompts).server = StringIO.new }
+      parser = GameTextProcessor.new(window_mgr: app.window_mgr, shared_state: app.shared_state, cmd_buffer: app.cmd_buffer,
+                                     xml_escapes: app.instance_variable_get(:@xml_escapes), event_bus: bus)
+      # The first prompt sends "look" to the game, as GameTextProcessor#run sets up
+      parser.instance_variable_get(:@prompts).server = StringIO.new
+      parser
     end
 
     # Lines from the game, through both steps of the parser.
